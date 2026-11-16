@@ -84,7 +84,7 @@ jobs:
         run: npm pack --ignore-scripts --pack-destination "$GITHUB_WORKSPACE/prepared"
       - name: Verify publication without publishing
         run: |
-          npm publish --dry-run --ignore-scripts --access public prepared/nx-remote-cache-0.1.0.tgz
+          npm publish --dry-run --ignore-scripts --access public ./prepared/nx-remote-cache-0.1.0.tgz
           (cd prepared && sha256sum *.tgz > SHA256SUMS)
           printf 'Source commit: `%s`\n\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           cat prepared/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
@@ -136,7 +136,7 @@ jobs:
       - name: Publish the verified 0.1.0 archive
         env:
           NODE_AUTH_TOKEN: '${{ secrets.NPM_TOKEN }}'
-        run: npm publish --ignore-scripts --access public --provenance prepared/nx-remote-cache-0.1.0.tgz
+        run: npm publish --ignore-scripts --access public --provenance ./prepared/nx-remote-cache-0.1.0.tgz
       - name: Create the real first-release baseline
         env:
           GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
