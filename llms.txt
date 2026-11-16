@@ -17,7 +17,7 @@ Install nx-remote-cache as a development dependency next to nx. Use the Nx gener
 
 ## Documentation
 
-- [Usage and configuration](README.md): Setup, cleanup, options, compatibility and providers.
-- [Troubleshooting](docs/troubleshooting.md): Common consumer errors and diagnostics.
+- [Usage](README.md): Setup, cleanup, compatibility and server options.
+- [Configuration and troubleshooting](docs/troubleshooting.md): Manual setup, runner options, cleanup details, errors and diagnostics.
 - [Security design](docs/security.md): Authentication, extraction and cache trust boundaries.
 - [Security policy](SECURITY.md): Responsible vulnerability reporting.
