@@ -1,0 +1,11 @@
+{
+  "name": "nx-remote-cache-release-tools",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=24.10.0"
+  },
+  "devDependencies": {
+    "semantic-release": "25.0.9"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "$id": "NxRemoteCacheInit",
+  "title": "Configure Nx Remote Cache",
+  "type": "object",
+  "properties": {
+    "envFile": {
+      "type": "boolean",
+      "default": true,
+      "description": "Create .env.example with empty cache settings if the file does not already exist. Never writes credentials."
+    },
+    "replaceRunner": {
+      "type": "boolean",
+      "default": false,
+      "description": "Explicitly replace another default task runner or Nx Cloud configuration. Preserve existing runner options."
+    },
+    "keepExistingVersions": {
+      "type": "boolean",
+      "hidden": true,
+      "description": "Accepted for Nx 18 add compatibility. Dependency versions are always preserved."
+    },
+    "action": {
+      "type": "string",
+      "enum": ["configure", "remove"],
+      "description": "On Nx 20.8 through 20.x, explicitly keep the adapter with the legacy cache or remove it for native HTTP caching. Interactive runs ask when omitted; Nx 21+ defaults to removal."
+    },
+    "skipInstall": {
+      "type": "boolean",
+      "default": false,
+      "description": "When removing the adapter, update package.json without reinstalling dependencies. Run your package manager install afterward."
+    }
+  },
+  "additionalProperties": false
+}

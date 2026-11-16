@@ -1,0 +1,49 @@
+# Troubleshooting
+
+## The server URL is missing
+
+Set `NX_SELF_HOSTED_REMOTE_CACHE_SERVER` to the server base URL. The adapter appends `/v1/cache/{hash}`.
+
+## Authentication fails
+
+Set `NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN` in the process environment. A `401` or `403` is deliberately not treated as a miss. Check token validity and read/write permissions without printing the token.
+
+## Nx 20 reports that the adapter needs the legacy cache
+
+Add `"useLegacyCache": true` at the top level of `nx.json`. Keep this setting while using the adapter on Nx 20. Run `nx generate nx-remote-cache:configure` to choose native caching on Nx 20.8–20.x, or to remove the adapter on Nx 21+.
+
+## Nx 19 or 20 has the database cache enabled
+
+The adapter uses Nx's filesystem-cache interface. Remove `enableDbCache: true` from `nx.json` and unset `NX_DB_CACHE=true` before running configure. Nx 20 also needs `useLegacyCache: true`; the generator adds it. On Nx 20.8+, `--action=remove` instead switches to native HTTP caching, which uses Nx's database cache.
+
+## The remote cache is unavailable
+
+Network errors, `429`, and `5xx` responses receive a small bounded retry. If the server remains unavailable, Nx runs locally and the adapter emits one warning per operation type.
+
+## An artifact is rejected
+
+The server returned corrupt, truncated, oversized, unsafe, or unexpected tar content. Nx runs the task locally rather than restoring it. Inspect server storage and proxy transformations; the response body must be the original gzip-compressed tar bytes.
+
+## A cross-version cache entry is not hit
+
+Nx computes task hashes, and hashes can change with Nx, dependency, configuration, or lockfile changes. Matching wire formats do not force two Nx versions to use the same key.
+
+## Failed-task artifacts and native Nx 20.8.4
+
+Native interoperability is tested with successful tasks, whose exit code is zero. Nx 20.8.4 writes a four-byte unsigned big-endian exit code but its native reader uses only the first two bytes. The adapter reads and writes the complete value. Do not enable `NX_CACHE_FAILURES` expecting failed-task artifacts to behave identically across these clients; the successful-task interoperability check does not establish that claim.
+
+## Skip remote caching
+
+Use `--skip-remote-cache` when the installed Nx release supports it, or set `NX_SKIP_REMOTE_CACHE=true`. Use `--skip-nx-cache` to disable both local and remote caching.
+
+## Nx 20.8 setup asks for an action in CI
+
+This version supports both native HTTP caching and the adapter. Use `nx generate nx-remote-cache:configure --action=configure` to retain the adapter with the legacy cache, or `--action=remove` to use native caching and uninstall the adapter. The interactive generator offers the same choice. On Nx 21+, the generator removes the unsupported adapter by default.
+
+## Cacheable targets disappeared after upgrading to Nx 21
+
+Nx's own migrations may delete `tasksRunnerOptions` before you run this package's cleanup generator. The generator can transfer `cacheableOperations` only while that list is still present. Prefer `--action=remove` on Nx 20.8 before the Nx 21 migration. If the list is already gone, review your previous configuration and set `targetDefaults.<target>.cache` as needed; cleanup cannot reconstruct deleted settings.
+
+## Optional cache trace
+
+Run `NODE_DEBUG=nx-remote-cache pnpm exec nx run app:build` to inspect hits/misses, HTTP status codes, bounded retries and transfer sizes. The namespace is quiet unless enabled. Review any shared trace for unrelated tools' output. Do not use `NODE_DEBUG=http`, `https` or `*` with cache credentials; the adapter rejects that combination because Node transport logs can print authorization headers.

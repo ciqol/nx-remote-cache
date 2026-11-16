@@ -1,0 +1,95 @@
+{
+  "name": "nx-remote-cache",
+  "version": "0.1.0",
+  "description": "HTTP remote caching for Nx 15 through 20 with workspace setup and native cache cleanup",
+  "license": "MIT",
+  "private": true,
+  "main": "./dist/index.cjs",
+  "types": "./dist/index.d.cts",
+  "engines": {
+    "node": ">=18"
+  },
+  "peerDependencies": {
+    "nx": ">=15.0.0"
+  },
+  "dependencies": {
+    "semver": "^7.7.2",
+    "tar": "7.5.23"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.5",
+    "@types/semver": "^7.7.0",
+    "eslint": "10.15.0",
+    "globals": "17.14.0",
+    "nx": "23.3.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "8.72.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "nx@23.3.0>undici": "7.30.1",
+      "minimatch@10": "11.0.1"
+    }
+  },
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "build": "pnpm clean && tsc -p tsconfig.build.json",
+    "clean": "rm -rf -- dist release",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings=0",
+    "pack:check": "node --test test/pack.test.mjs",
+    "test": "vitest run",
+    "test:integration": "vitest run test/integration",
+    "test:security": "vitest run test/security",
+    "test:tooling": "node --test test/tooling.test.mjs",
+    "test:unit": "vitest run src",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:compatibility": "node --test --test-concurrency=1 test/compatibility.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ciqol/nx-remote-cache.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ciqol/nx-remote-cache/issues"
+  },
+  "homepage": "https://github.com/ciqol/nx-remote-cache#readme",
+  "keywords": [
+    "nx",
+    "remote-cache",
+    "monorepo",
+    "cache"
+  ],
+  "author": {
+    "name": "titan-ron",
+    "url": "https://github.com/titan-ron"
+  },
+  "generators": "./generators.json",
+  "type": "commonjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.cts",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.cjs"
+    },
+    "./generators.json": "./generators.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "generators.json",
+    "generators/init/schema.json",
+    "SECURITY.md",
+    "llms.txt",
+    "docs/security.md",
+    "docs/troubleshooting.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

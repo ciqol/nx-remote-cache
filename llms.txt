@@ -1,0 +1,23 @@
+# Nx Remote Cache
+
+> Community-maintained HTTP remote-cache adapter for Nx 15 through 20. Newer Nx versions use only the configure generator to remove the adapter. MIT licensed, maintained by titan-ron.
+
+## Usage
+
+Install nx-remote-cache as a development dependency next to nx. Use the Nx generator; do not add the package to nx.json.plugins.
+
+- Nx 15 through 20.7: nx generate nx-remote-cache:configure
+- Nx 20.8 through 20.x: explicitly choose --action=configure or --action=remove in automation.
+- Nx 21 and newer: nx generate nx-remote-cache:configure removes the adapter.
+- Preview edits with --dry-run. Use --skipInstall during cleanup only when the caller will reinstall dependencies.
+- Nx 20 requires useLegacyCache: true while retaining the adapter.
+- Read NX_SELF_HOSTED_REMOTE_CACHE_SERVER and NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN from the environment. Never put tokens in nx.json, commands, logs, or committed files.
+- NODE_DEBUG=nx-remote-cache enables credential-free operational diagnostics. Do not enable Node http/https tracing with credentials.
+- Hashes can change across Nx upgrades. Archive compatibility does not guarantee cross-version hits.
+
+## Documentation
+
+- [Usage and configuration](README.md): Setup, cleanup, options, compatibility and providers.
+- [Troubleshooting](docs/troubleshooting.md): Common consumer errors and diagnostics.
+- [Security design](docs/security.md): Authentication, extraction and cache trust boundaries.
+- [Security policy](SECURITY.md): Responsible vulnerability reporting.

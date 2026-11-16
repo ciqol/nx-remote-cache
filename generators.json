@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "generators": {
+    "init": {
+      "factory": "./dist/generators/init/generator#initGenerator",
+      "schema": "./generators/init/schema.json",
+      "description": "Configure Nx remote caching or remove the adapter when native caching is available.",
+      "aliases": ["configure"]
+    }
+  }
+}

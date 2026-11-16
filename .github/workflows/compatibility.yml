@@ -1,0 +1,62 @@
+name: Nx compatibility
+
+on:
+  workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  consumers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: historical
+            node: '22.23.5'
+          - suite: native
+            node: '22.23.5'
+          - suite: node18
+            node: '18.20.8'
+          - suite: node20
+            node: '20.20.2'
+          - suite: lts
+            node: '24.22.3'
+          - suite: lts
+            node: '26.13.1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '${{ matrix.node }}'
+          package-manager-cache: false
+      - name: Install pinned pnpm
+        run: npm install --global --ignore-scripts "$(node -p 'require("./package.json").packageManager')"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: 'nx-remote-cache-candidate'
+          path: 'candidate'
+          digest-mismatch: 'error'
+      - name: Verify candidate bytes
+        working-directory: candidate
+        run: sha256sum --check SHA256SUMS
+      - name: Test clean consumer workspaces
+        env:
+          NX_CACHE_TEST_SUITE: '${{ matrix.suite }}'
+          FULL: '${{ inputs.full }}'
+        run: |
+          export NX_CACHE_TEST_PROFILE=routine
+          if [ "$FULL" = 'true' ]; then export NX_CACHE_TEST_PROFILE=full; fi
+          set -- "$GITHUB_WORKSPACE"/candidate/*.tgz
+          test "$#" -eq 1 && test -f "$1"
+          export NX_CACHE_TEST_ARCHIVE="$1"
+          node --test --test-concurrency=1 test/compatibility.test.mjs

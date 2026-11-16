@@ -1,0 +1,13 @@
+.idea/
+.nx/
+.pnpm-store/
+coverage/
+dist/
+node_modules/
+*.tgz
+*.tar
+*.log
+.env
+.env.*
+!.env.example
+/release/
