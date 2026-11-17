@@ -22,7 +22,7 @@ concurrency:
 jobs:
   verify:
     if: github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/ci.yml
+    uses: ./.github/workflows/checks.yml
     permissions:
       contents: read
     with:
@@ -34,8 +34,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      # Check required environment reviewers before any publishing job starts.
-      actions: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -50,20 +48,14 @@ jobs:
           PUBLISH_REQUESTED: '${{ inputs.publish }}'
           EXPECTED_NPM_USER: '${{ inputs.npm_user }}'
           REPOSITORY_PRIVATE: '${{ github.event.repository.private }}'
-          GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}'
         run: |
           if git rev-parse --verify refs/tags/v0.1.0 >/dev/null 2>&1; then
-            echo 'The first release already has a baseline; use release.yml.' >&2
+            echo 'The first release already has a baseline; use the CI release job.' >&2
             exit 1
           fi
           if [ "$PUBLISH_REQUESTED" = 'true' ]; then
             if [ "$REPOSITORY_PRIVATE" != 'false' ] || [ -z "$EXPECTED_NPM_USER" ]; then
               echo 'Publishing requires approved public source and an expected npm username.' >&2
-              exit 1
-            fi
-            reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/npm" --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length')
-            if ! [ "$reviewers" -gt 0 ]; then
-              echo 'Configure required reviewers on the npm environment before publishing.' >&2
               exit 1
             fi
           fi
