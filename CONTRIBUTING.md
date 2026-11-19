@@ -24,7 +24,7 @@ Add regression coverage for behavior changes. Protocol or archive changes must b
 
 Use named imports from `node:process` and `node:` built-ins. Optional diagnostics use `node:util`'s `debuglog('nx-remote-cache')`; never log URLs, credentials, headers, response bodies or artifact contents. [AGENTS.md](AGENTS.md) maps the code and checks for coding agents; [llms.txt](llms.txt) describes deterministic consumer setup.
 
-Formatting runs directly through `pnpm format` (`prettier --write .`) and `pnpm format:check` (`prettier --check .`). CI's `verify` job requires `format:check`, `lint` and `typecheck` before building the candidate. Pull requests, default-branch pushes and manual CI run those checks; approved releases reuse the same CI workflow. No pre-commit hook or hook installer is configured. Run `pnpm format` locally or use an editor's Prettier integration before committing; CI remains the shared gate.
+Formatting runs directly through `pnpm format` (`prettier --write .`) and `pnpm format:check` (`prettier --check .`). The `ci` job requires `format:check`, `lint` and `typecheck` before building the candidate. Pull requests, pushes to main, and manual CI run those checks. The release job waits for them to pass. No pre-commit hook or hook installer is configured. Run `pnpm format` locally or use an editor's Prettier integration before committing; CI remains the shared gate.
 
 ## Tool configuration and package contents
 
@@ -62,7 +62,7 @@ Routine CI has 21 consumer cases. Manual CI with `full_compatibility: true`, boo
 
 ## Releases
 
-The root manifest and ordinary packed candidates remain `private`. CI builds once and tests that archive in clean Nx consumers. `checks.yml` shares these checks between ordinary CI and the one-time bootstrap; it has no publishing permissions.
+The root manifest and ordinary packed candidates remain `private`. The `ci` job builds and packs once. The `smoke` matrix tests that archive in clean Nx consumers.
 
 The `ci.yml` release job follows validation. It runs only on a push to public `main` with the repository variable `RELEASE_ENABLED` set to `true`. PRs and manual CI runs only validate. Leave publishing disabled during private preparation.
 
@@ -74,7 +74,7 @@ The `ci.yml` release job follows validation. It runs only on a push to public `m
 gh workflow run bootstrap.yml --ref main
 ```
 
-Bootstrap stages a separate copy of the tested package, removes its private marker and records the prepared archive's SHA-256 and source commit. It does not rebuild the library. Actual publication requires explicit maintainer approval, public source for provenance, `publish: true`, an expected `npm_user`, and a short-lived `NPM_TOKEN` in the protected `npm` environment. It checks the npm identity, publishes that prepared archive and creates the real `v0.1.0` tag and GitHub release after npm succeeds. Never create an unpublished baseline tag. Revoke and remove the bootstrap token after publication.
+Bootstrap stages a separate copy of the tested package, removes its private marker and records the prepared archive's SHA-256 and source commit. It does not rebuild the library. Actual publication requires explicit maintainer approval, public source for provenance, `publish: true`, an expected `npm_user`, and a short-lived `NPM_TOKEN` in the protected `npm` environment. It checks the npm identity, publishes that prepared archive and creates the real `v0.1.0` tag and GitHub release after npm succeeds. Never create an unpublished baseline tag. Once npm has 0.1.0 and the matching GitHub tag and release exist, revoke the bootstrap token and retire `bootstrap.yml`.
 
 If npm publication succeeds but GitHub release creation fails, do not republish. Verify the registry integrity against the recorded archive and exact source commit, then recover only the missing tag/release through the maintainer's approved process.
 
