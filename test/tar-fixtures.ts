@@ -6,6 +6,7 @@ const BLOCK_SIZE = 512;
 export type TestTarEntry = {
   readonly body?: Buffer;
   readonly format?: 'ustar' | 'v7';
+  readonly headerSize?: number;
   readonly linkName?: string;
   readonly name: string;
   readonly mode?: number;
@@ -66,7 +67,7 @@ const headerFor = (entry: TestTarEntry): Buffer => {
   writeOctal(header, entry.mode ?? 0o600, { offset: 100, length: 8 });
   writeOctal(header, 0, { offset: 108, length: 8 });
   writeOctal(header, 0, { offset: 116, length: 8 });
-  writeOctal(header, entry.body?.length ?? 0, { offset: 124, length: 12 });
+  writeOctal(header, entry.headerSize ?? entry.body?.length ?? 0, { offset: 124, length: 12 });
   writeOctal(header, 0, { offset: 136, length: 12 });
   header.fill(0x20, 148, 156);
   header[156] =

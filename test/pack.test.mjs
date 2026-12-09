@@ -42,6 +42,8 @@ test('the packed package exposes one CommonJS runner to require and import consu
       'package/dist/nx-compat.js',
       'package/dist/runner.d.ts',
       'package/dist/runner.js',
+      'package/dist/tar-framing.d.ts',
+      'package/dist/tar-framing.js',
       'package/dist/types.d.ts',
       'package/dist/types.js',
       'package/docs/security.md',
