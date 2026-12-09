@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { access, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, readdir, readFile, readlink, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -132,6 +132,34 @@ describe('archive extraction security', () => {
     ]);
   });
 
+  it.each([
+    ['alias', 'ALIAS'],
+    ['caf\u00e9', 'cafe\u0301'],
+  ])('uses the staging filesystem to resolve symlink aliases (%s and %s)', async (name, alternateName) => {
+    const root = await temporaryDirectory();
+    const cache = join(root, 'cache');
+    const probe = await mkdtemp(join(root, 'probe-'));
+    await writeFile(join(probe, name), 'probe');
+    const aliases = await access(join(probe, alternateName)).then(
+      () => true,
+      (cause: unknown) => {
+        expect(cause).toMatchObject({ code: 'ENOENT' });
+
+        return false;
+      },
+    );
+    const archive = await maliciousArchive(root, [{ name, type: 'symlink', linkName: alternateName }, { name: 'terminalOutput' }, { name: 'code' }]);
+    const extract = extractNativeArchive(createReadStream(archive), cache, { maxExtractedSizeBytes: 1024 * 1024, hash: '123' });
+    if (aliases) {
+      await expect(extract).rejects.toThrow(/cyclic or excessive link chain/u);
+      expect(await readdir(cache)).toEqual([]);
+
+      return;
+    }
+    await expect(extract).resolves.toBe(true);
+    expect(await readlink(join(cache, '123', 'outputs', name))).toBe(alternateName);
+  });
+
   it('rejects reserved metadata collisions', async () => {
     await expectRejected([{ name: 'terminalOutput/nested' }]);
   });
@@ -179,15 +207,70 @@ describe('archive extraction security', () => {
     ).rejects.toBeInstanceOf(InvalidArtifactError);
   });
 
-  it('requires both tar end markers', async () => {
+  it.each([0, 1])('rejects an otherwise complete archive with %i tar end markers', async (markers) => {
+    const root = await temporaryDirectory();
+    const archive = await maliciousArchive(root, [
+      { name: 'terminalOutput' },
+      { body: Buffer.alloc(4), name: 'code' },
+      { body: Buffer.alloc(1024), name: 'zero-filled-output' },
+    ]);
+    const tar = gunzipSync(await readFile(archive));
+    const cache = join(root, 'cache');
+    await writeFile(archive, gzipSync(tar.subarray(0, -(2 - markers) * 512)));
+
+    await expect(extractNativeArchive(createReadStream(archive), cache, { maxExtractedSizeBytes: 1024 * 1024, hash: '123' })).rejects.toThrow(
+      /missing its end markers/u,
+    );
+    await expect(access(join(cache, '123.commit'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it.each([1, 2])('rejects another ordinary entry after %i tar end markers', async (markers) => {
     const root = await temporaryDirectory();
     const archive = await maliciousArchive(root, [{ name: 'terminalOutput' }, { name: 'code' }]);
-    const tar = gunzipSync(await readFile(archive));
-    await writeFile(archive, gzipSync(tar.subarray(0, -512)));
+    const extra = await maliciousArchive(root, [{ name: 'dist/extra.txt' }]);
+    const firstTar = gunzipSync(await readFile(archive));
+    const extraTar = gunzipSync(await readFile(extra));
+    const cache = join(root, 'cache');
+    await writeFile(archive, gzipSync(Buffer.concat([firstTar.subarray(0, firstTar.length - (2 - markers) * 512), extraTar])));
 
-    await expect(
-      extractNativeArchive(createReadStream(archive), join(root, 'cache'), { maxExtractedSizeBytes: 1024 * 1024, hash: '123' }),
-    ).rejects.toBeInstanceOf(InvalidArtifactError);
+    await expect(extractNativeArchive(createReadStream(archive), cache, { maxExtractedSizeBytes: 1024 * 1024, hash: '123' })).rejects.toThrow(
+      /data after an end marker/u,
+    );
+    expect(await readdir(cache)).toEqual([]);
+  });
+
+  it('rejects an extension record with no following entry', async () => {
+    const root = await temporaryDirectory();
+    const archive = join(root, 'unterminated-extension.tar.gz');
+    const cache = join(root, 'cache');
+    await writeTestTarGzip(archive, [
+      { name: 'terminalOutput' },
+      { name: 'code', body: Buffer.alloc(4) },
+      { name: 'PaxHeaders/entry', type: 'pax', body: Buffer.from('9 size=1\n') },
+    ]);
+
+    await expect(extractNativeArchive(createReadStream(archive), cache, { maxExtractedSizeBytes: 1024 * 1024, hash: '123' })).rejects.toThrow(
+      /unterminated extension record/u,
+    );
+    expect(await readdir(cache)).toEqual([]);
+  });
+
+  it('restores zero-filled data with a PAX size override and permits zero padding after the end markers', async () => {
+    const root = await temporaryDirectory();
+    const archive = join(root, 'padded-pax.tar.gz');
+    const cache = join(root, 'cache');
+    const body = Buffer.alloc(1025);
+    await writeTestTarGzip(archive, [
+      { name: 'PaxHeaders/entry', type: 'pax', body: Buffer.from('13 size=1025\n') },
+      { name: 'dist/zero-filled', body, headerSize: 0 },
+      { name: 'terminalOutput' },
+      { name: 'code', body: Buffer.alloc(4) },
+    ]);
+    const tar = gunzipSync(await readFile(archive));
+    await writeFile(archive, gzipSync(Buffer.concat([tar, Buffer.alloc(2048)])));
+
+    await expect(extractNativeArchive(createReadStream(archive), cache, { maxExtractedSizeBytes: 1024 * 1024, hash: '123' })).resolves.toBe(true);
+    expect(await readFile(join(cache, '123', 'outputs', 'dist', 'zero-filled'))).toEqual(body);
   });
 
   it('rejects missing native metadata', async () => {

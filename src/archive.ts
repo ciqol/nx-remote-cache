@@ -6,12 +6,12 @@ import { Readable, Transform } from 'node:stream';
 import { finished, pipeline } from 'node:stream/promises';
 import { debuglog } from 'node:util';
 import { createGunzip, createGzip } from 'node:zlib';
-import { Header, Pack, Parser, ReadEntry } from 'tar';
+import { extract, pack as createTarPack, type ExtractEvents, type Header, type Pack } from 'tar-stream';
 import { InvalidArtifactError } from './errors';
+import { validateTarFraming } from './tar-framing';
 
 const TERMINAL_OUTPUT = 'terminalOutput';
 const CODE = 'code';
-const MAX_EXTENDED_HEADER_BYTES = 1024 * 1024;
 const MAX_TERMINAL_OUTPUT_BYTES = 16 * 1024 * 1024;
 const WINDOWS_DRIVE = /^[a-zA-Z]:/u;
 const debug = debuglog('nx-remote-cache');
@@ -46,6 +46,9 @@ type WriteOutputOptions = {
   readonly outputRoot: string;
   readonly signal: AbortSignal;
 };
+
+type TarEntryHeader = Partial<Header> & Pick<Header, 'name' | 'size' | 'type'>;
+type TarEntryStream = ExtractEvents['entry'][1];
 
 type WriteTarEntryOptions = {
   readonly body?: string | Buffer;
@@ -99,13 +102,13 @@ export async function createNativeArchive(cacheDirectory: string, hash: string, 
   await mkdir(dirname(archivePath), { recursive: true });
   const controller = new AbortController();
   const { signal } = controller;
-  const pack = new Pack({ strict: true });
+  const pack = createTarPack();
   const abort = (cause: unknown): never => {
     controller.abort(cause);
     throw cause;
   };
   const output = pipeline(
-    pack,
+    Readable.from(pack, { objectMode: false }),
     createGzip({ level: 6 }),
     sizeLimiter(maxArtifactSizeBytes, { message: 'The generated cache artifact exceeds maxArtifactSizeBytes.' }),
     createWriteStream(archivePath, { flags: 'wx', mode: 0o600 }),
@@ -116,14 +119,18 @@ export async function createNativeArchive(cacheDirectory: string, hash: string, 
     for (const name of names) {
       await writeOutput(pack, { name, outputRoot, signal });
     }
-    await writeTarEntry(pack, new Header({ path: TERMINAL_OUTPUT, type: 'File', size: terminalStats.size, mode: 0o600 }), {
-      body: terminalOutputPath,
-      signal,
-    });
+    await writeTarEntry(
+      pack,
+      { name: TERMINAL_OUTPUT, type: 'file', size: terminalStats.size, mode: 0o600 },
+      {
+        body: terminalOutputPath,
+        signal,
+      },
+    );
     const codeBytes = Buffer.alloc(4);
     codeBytes.writeUInt32BE(code);
-    await writeTarEntry(pack, new Header({ path: CODE, type: 'File', size: 4, mode: 0o600 }), { body: codeBytes, signal });
-    pack.end();
+    await writeTarEntry(pack, { name: CODE, type: 'file', size: 4, mode: 0o600 }, { body: codeBytes, signal });
+    pack.finalize();
   })().catch(abort);
   const results = await Promise.allSettled([output, entries]);
   if (results.some((result) => result.status === 'rejected')) {
@@ -144,9 +151,8 @@ export async function extractNativeArchive(input: Readable, cacheDirectory: stri
   });
   let temporaryRoot: string | undefined;
   let pending = Promise.resolve();
-  let parsing = true;
-  let completeTar = false;
-  let entryFailure: unknown;
+  let entrySize: number | undefined;
+  let entryFailure: Error | undefined;
 
   try {
     assertHash(hash);
@@ -156,27 +162,25 @@ export async function extractNativeArchive(input: Readable, cacheDirectory: stri
     const outputRoot = join(stagedEntry, 'outputs');
     await mkdir(outputRoot, { recursive: true });
     const state: ExtractState = { hardLinks: [], names: new Set(), outputRoot, signal: controller.signal, stagedEntry, symlinks: new Map() };
-    const parser = new Parser({
-      strict: true,
-      maxMetaEntrySize: MAX_EXTENDED_HEADER_BYTES,
-      onReadEntry: (entry) => {
-        // Delay consumption until the previous file is closed, keeping filesystem work bounded.
-        pending = pending.then(() => extractEntry(entry, state));
-        pending.catch((cause: unknown) => {
-          if (!controller.signal.aborted) {
-            entryFailure = cause;
-            controller.abort(cause);
-            if (parsing) {
-              parser.abort(cause instanceof Error ? cause : invalid(String(cause)));
-            }
-          }
-        });
-      },
+    // Nx emits V7 headers, which have no USTAR magic. tar-stream still verifies the checksum.
+    // Drain each yielded header before the framing validator asks for its parsed entry size.
+    const parserOptions: Parameters<typeof extract>[0] & { readonly allowUnknownFormat: boolean } = { allowUnknownFormat: true, highWaterMark: 1 };
+    const parser = extract(parserOptions);
+    parser.on('entry', (header, entry, next) => {
+      pending = (async () => {
+        if (!Number.isSafeInteger(header.size) || header.size < 0) {
+          throw invalid('an entry has an invalid size');
+        }
+        entrySize = header.size;
+        await extractEntry(entry, state);
+      })().then(
+        () => next(),
+        (cause: unknown) => {
+          entryFailure = cause instanceof Error ? cause : invalid(String(cause));
+          next(entryFailure);
+        },
+      );
     });
-    parser.on('eof', () => {
-      completeTar = true;
-    });
-    parser.on('ignoredEntry', () => parser.abort(invalid('an unsupported or oversized tar entry was ignored')));
     await pipeline(
       input,
       sizeLimiter(maxArtifactSizeBytes, {
@@ -184,14 +188,22 @@ export async function extractNativeArchive(input: Readable, cacheDirectory: stri
         onComplete: (size) => debug('cache download completed bytes=%d', size),
       }),
       createGunzip(),
-      sizeLimiter(maxExtractedSizeBytes, { message: 'Invalid remote cache artifact: the expanded artifact exceeds maxExtractedSizeBytes' }),
+      sizeLimiter(maxExtractedSizeBytes, {
+        message: 'Invalid remote cache artifact: the expanded artifact exceeds maxExtractedSizeBytes',
+      }),
+      (source: AsyncIterable<Buffer>) =>
+        validateTarFraming(source, () => {
+          const size = entrySize;
+          entrySize = undefined;
+
+          return size;
+        }),
       parser,
       { signal: controller.signal },
     );
-    parsing = false;
     await pending;
-    if (!completeTar) {
-      throw invalid('the tar stream is missing its end markers');
+    if (entryFailure) {
+      throw entryFailure;
     }
     if (!state.names.has(TERMINAL_OUTPUT) || !state.names.has(CODE)) {
       throw invalid('terminalOutput and code metadata entries are required');
@@ -204,7 +216,6 @@ export async function extractNativeArchive(input: Readable, cacheDirectory: stri
 
     return restored;
   } catch (cause) {
-    parsing = false;
     controller.abort(cause);
     await Promise.allSettled([pending]);
     const failure: unknown = entryFailure || controller.signal.reason || cause;
@@ -283,7 +294,7 @@ const assertNoSymlinkParents = (name: string, symlinks: ReadonlyMap<string, stri
   }
 };
 
-const validateSymlinkTargets = (symlinks: ReadonlyMap<string, string>): void => {
+const validateSymlinkTargets = async (outputRoot: string, symlinks: ReadonlyMap<string, string>): Promise<void> => {
   for (const [name, target] of symlinks) {
     const pending = [...name.split('/').slice(0, -1), ...target.split('/')].reverse();
     const resolved: string[] = [];
@@ -301,7 +312,7 @@ const validateSymlinkTargets = (symlinks: ReadonlyMap<string, string>): void => 
         continue;
       }
       resolved.push(segment);
-      const nextTarget = symlinks.get(resolved.join('/'));
+      const nextTarget = await readStagedSymlink(join(outputRoot, ...resolved));
       if (nextTarget !== undefined) {
         followed += 1;
         // Bound resolution even when the archive contains cyclic links.
@@ -315,6 +326,17 @@ const validateSymlinkTargets = (symlinks: ReadonlyMap<string, string>): void => 
       }
     }
   }
+};
+
+const readStagedSymlink = async (path: string): Promise<string | undefined> => {
+  const stats = await lstat(path).catch((cause: unknown) => {
+    if (cause instanceof Error && 'code' in cause && (cause.code === 'ENOENT' || cause.code === 'ENOTDIR')) {
+      return undefined;
+    }
+    throw cause;
+  });
+
+  return stats?.isSymbolicLink() ? readlink(path) : undefined;
 };
 
 const pathExists = async (path: string): Promise<boolean> => {
@@ -333,7 +355,12 @@ const sizeLimiter = (maximum: number | undefined, options: SizeLimiterOptions): 
   return new Transform({
     transform(chunk: Buffer, _encoding, callback) {
       received += chunk.length;
-      callback(maximum !== undefined && received > maximum ? new InvalidArtifactError(message) : null, chunk);
+      if (maximum !== undefined && received > maximum) {
+        callback(new InvalidArtifactError(message));
+
+        return;
+      }
+      callback(null, chunk);
     },
     flush(callback) {
       onComplete?.(received);
@@ -342,36 +369,26 @@ const sizeLimiter = (maximum: number | undefined, options: SizeLimiterOptions): 
   });
 };
 
-const writeTarEntry = async (pack: Pack, header: Header, options: WriteTarEntryOptions): Promise<void> => {
+const writeTarEntry = async (pack: Pack, header: TarEntryHeader, options: WriteTarEntryOptions): Promise<void> => {
   const { body, signal } = options;
-  const entry = new ReadEntry(header);
-  pack.add(entry);
   const input =
-    typeof body === 'string' && (header.size || 0) > 0
-      ? createReadStream(body, { end: (header.size || 0) - 1 })
-      : Readable.from(body instanceof Buffer ? [body] : []);
-  // tar narrows write() to Buffer; both of these input streams only emit Buffers.
-  await pipeline(input, entry as unknown as NodeJS.WritableStream, { signal });
-  if (entry.remain > 0) {
-    throw invalid('a local cache file changed or was truncated while archiving');
-  }
+    typeof body === 'string' && header.size > 0 ? createReadStream(body, { end: header.size - 1 }) : Readable.from(body instanceof Buffer ? [body] : []);
+  await pipeline(input, pack.entry(header), { signal });
 };
 
 const writeOutput = async (pack: Pack, options: WriteOutputOptions): Promise<void> => {
   const { name, outputRoot, signal } = options;
   const source = outputPathFor(outputRoot, name);
   const stats = await lstat(source);
-  const header = new Header({
-    path: name,
+  const header = {
+    name,
     mode: stats.mode & 0o777,
     uid: stats.uid,
     gid: stats.gid,
     mtime: new Date(Math.max(0, Math.floor(stats.mtimeMs / 1000)) * 1000),
-  });
+  };
   if (stats.isDirectory()) {
-    header.type = 'Directory';
-    header.size = 0;
-    await writeTarEntry(pack, header, { signal });
+    await writeTarEntry(pack, { ...header, type: 'directory', size: 0 }, { signal });
     const children = (await readdir(source)).sort((a, b) => a.localeCompare(b));
     for (const child of children) {
       await writeOutput(pack, { name: `${name}/${child}`, outputRoot, signal });
@@ -382,65 +399,57 @@ const writeOutput = async (pack: Pack, options: WriteOutputOptions): Promise<voi
   if (stats.isSymbolicLink()) {
     const target = await readlink(source);
     linkDestination(outputRoot, source, target);
-    header.type = 'SymbolicLink';
-    header.size = 0;
-    header.linkpath = target;
-    await writeTarEntry(pack, header, { signal });
+    await writeTarEntry(pack, { ...header, type: 'symlink', size: 0, linkname: target }, { signal });
 
     return;
   }
   if (!stats.isFile()) {
     throw invalid(`legacy output "${name}" is not a regular file, directory, or safe symlink`);
   }
-  header.type = 'File';
-  header.size = stats.size;
-  await writeTarEntry(pack, header, { body: source, signal });
+  await writeTarEntry(pack, { ...header, type: 'file', size: stats.size }, { body: source, signal });
 };
 
-const extractEntry = async (entry: ReadEntry, state: ExtractState): Promise<void> => {
+const extractEntry = async (entry: TarEntryStream, state: ExtractState): Promise<void> => {
   const { names, outputRoot, signal, stagedEntry, symlinks, hardLinks } = state;
-  const name = validateArchivePath(entry.path);
+  const { name: archivePath, size, type, mode, linkname } = entry.header;
+  const name = validateArchivePath(archivePath);
   if (names.has(name)) {
     throw invalid(`entry "${name}" appears more than once`);
   }
   names.add(name);
-  if (!Number.isSafeInteger(entry.size) || entry.size < 0) {
-    throw invalid('an entry has an invalid size');
-  }
-  const file = entry.type === 'File' || entry.type === 'OldFile';
+  const file = type === 'file';
   const metadata = name === TERMINAL_OUTPUT || name === CODE;
-  if (metadata && (!file || (name === CODE && entry.size !== 4) || (name === TERMINAL_OUTPUT && entry.size > MAX_TERMINAL_OUTPUT_BYTES))) {
+  if (metadata && (!file || (name === CODE && size !== 4) || (name === TERMINAL_OUTPUT && size > MAX_TERMINAL_OUTPUT_BYTES))) {
     throw invalid('terminalOutput and a four-byte code must be regular metadata files within their limits');
   }
   const destination = metadata ? join(stagedEntry, name) : outputPathFor(outputRoot, name);
   if (file) {
     await mkdir(dirname(destination), { recursive: true });
-    await pipeline(entry, createWriteStream(destination, { flags: 'wx', mode: metadata ? 0o600 : (entry.mode ?? 0o600) & 0o777 }), { signal });
+    await pipeline(entry, createWriteStream(destination, { flags: 'wx', mode: metadata ? 0o600 : (mode ?? 0o600) & 0o777 }), { signal });
 
     return;
   }
-  if (entry.size > 0) {
+  if (size > 0) {
     throw invalid(`non-file entry "${name}" contains data`);
   }
-  if (entry.type === 'Directory') {
+  if (type === 'directory') {
     // A remote directory mode must not prevent staged writes or failure cleanup.
-    await mkdir(destination, { recursive: true, mode: ((entry.mode ?? 0o700) & 0o777) | 0o700 });
-  } else if (entry.type === 'SymbolicLink') {
-    const target = entry.linkpath || '';
+    await mkdir(destination, { recursive: true, mode: ((mode ?? 0o700) & 0o777) | 0o700 });
+  } else if (type === 'symlink') {
+    const target = linkname || '';
     linkDestination(outputRoot, destination, target);
     symlinks.set(name, target);
-  } else if (entry.type === 'Link') {
-    const source = outputPathFor(outputRoot, validateArchivePath(entry.linkpath || ''));
+  } else if (type === 'link') {
+    const source = outputPathFor(outputRoot, validateArchivePath(linkname || ''));
     hardLinks.push({ destination, source });
   } else {
-    throw invalid(`entry "${name}" has unsupported type "${entry.type}"`);
+    throw invalid(`entry "${name}" has unsupported type "${type}"`);
   }
   entry.resume();
 };
 
 const installLinks = async (state: ExtractState): Promise<void> => {
   const { hardLinks, names, outputRoot, symlinks } = state;
-  validateSymlinkTargets(symlinks);
   for (const name of names) {
     assertNoSymlinkParents(name, symlinks);
   }
@@ -453,11 +462,16 @@ const installLinks = async (state: ExtractState): Promise<void> => {
     await mkdir(dirname(destination), { recursive: true });
     await link(source, destination);
   }
-  for (const [name, target] of symlinks) {
-    const destination = outputPathFor(outputRoot, name);
+  const stagedSymlinks = Array.from(symlinks, ([name, target]) => ({ destination: outputPathFor(outputRoot, name), target }));
+  // Reserve every parent before creating a link so a filesystem alias cannot turn a parent into a symlink.
+  for (const { destination } of stagedSymlinks) {
     await mkdir(dirname(destination), { recursive: true });
+  }
+  for (const { destination, target } of stagedSymlinks) {
     await symlink(target, destination);
   }
+  // Look up each component on the staging filesystem so case and normalization aliases follow host rules.
+  await validateSymlinkTargets(outputRoot, symlinks);
 };
 
 const installLegacyEntry = async (cacheDirectory: string, hash: string, stagedEntry: string): Promise<boolean> => {
