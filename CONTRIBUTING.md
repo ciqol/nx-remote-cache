@@ -58,36 +58,30 @@ NX_CACHE_TEST_ARCHIVE=/tmp/nx-remote-cache-0.1.0.tgz \
 
 CI builds once on Node 24 and shares the archive across six consumer jobs, seven jobs total. Consumer jobs do not install development tools or rebuild. Cases share a pnpm download store within a runner. Routine checks cover all six historical runner majors, native interoperability, configuration, cleanup on Nx 21/current/LTS, the Node 18 minimum and Node 20 compatibility. The `lts` jobs verify current and LTS Nx cleanup on current Node LTS lines. This avoids multiplying every historical Nx version by every Node version.
 
-Routine CI has 21 consumer cases. Manual CI with `full_compatibility: true`, and approved releases, run 27 cases including the unchanged-configuration Nx 20.7-to-20.8 upgrade. Feature pushes do not duplicate PR runs. Historical Nx/Node fixtures can carry upstream advisories and are separate from the maintained-tooling audit.
+Routine CI has 21 consumer cases. Manual CI with `full_compatibility: true` and release-enabled pushes to `main` run 27 cases including the unchanged-configuration Nx 20.7-to-20.8 upgrade. Feature pushes do not duplicate PR runs. Historical Nx/Node fixtures can carry upstream advisories and are separate from the maintained-tooling audit.
 
 ## Releases
 
-The repository manifest and ordinary packed candidates remain `private`. Use `dist/` as the package root for every candidate. Version `0.1.0` identifies the first unpublished candidate. Release tooling has its own locked installation in `tools/release`.
+The first published version is [0.1.0](https://www.npmjs.com/package/nx-remote-cache/v/0.1.0). Its source is [`6e74a58`](https://github.com/ciqol/nx-remote-cache/commit/6e74a583520c58d625d234b06343079264556e45). Preserve that commit when merging into `main`. The release job checks that `v0.1.0` resolves to this commit and that it is an ancestor of the checkout. This gives semantic-release the correct starting version.
 
-Releases use Conventional Commits and semantic-release after the initial publication. `.releaserc.json` uses the official commit analyzer, release notes, npm and GitHub plugins. The GitHub plugin uses its defaults, including release notifications, labels and failure issues. Only the approved release job receives the corresponding issue/PR/release write permissions. The npm plugin targets the verified package extracted into `release/`; breaking changes map to a minor release while the project stays on 0.x. Fixes increment patch and features increment minor. A stable 1.0 transition requires a reviewed policy change.
+### One-time setup
 
-The first publication must be the explicitly approved `0.1.0` candidate. Recheck name availability, establish npm ownership and review the full validation results. The unclaimed name is not reserved. After the real first publication, tag its exact source commit `v0.1.0`; never create an unpublished baseline tag. The normal release workflow requires that tag in its ancestry before invoking semantic-release, whose default first release would otherwise be 1.0.0. This preparation does not publish or create tags.
+1. Confirm the published package integrity and the `v0.1.0` tag before enabling releases. Never republish the first version.
+2. Restrict the GitHub `release` environment to `main`. Configure the [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for GitHub Actions, owner `ciqol`, repository `nx-remote-cache`, workflow filename `ci.yml`, and environment `release`. Allow direct publishing. Staging alone would leave the version waiting for npm approval.
+3. Set the repository variable `RELEASE_ENABLED` to `true` when automatic releases are approved. Leave it unset or set it to `false` to run checks only.
 
-The first release uses `bootstrap.yml` on `main`. Its default `publish: false` mode runs the full 27-case compatibility profile, stages the verified `0.1.0` candidate, and invokes `npm publish --dry-run --ignore-scripts`. It never creates a tag or release in validation mode. Run it with:
+### Release flow
+
+Pull requests and manual runs only validate. To run the full matrix without publishing, use:
 
 ```sh
-gh workflow run bootstrap.yml --ref main
+gh workflow run ci.yml --ref main -f full_compatibility=true
 ```
 
-The checkout and ordinary candidate remain private. Bootstrap staging removes `private` only from a separate copy of the tested package, uses standard `npm pack` without rebuilding, and records the final archive's SHA-256 and source commit. The prepared archive is shared with the publishing job rather than packed again there. The release job consumes only the verified archive.
+With releases enabled, a push to `main` must pass both audits, the build and package checks, and all 27 compatibility cases. Only the release job can request an npm publishing identity through GitHub OIDC. The built-in GitHub job token handles tags, GitHub releases and notifications. No stored npm credential is required.
 
-Actual first publication requires explicit maintainer authorization, public source for provenance, an expected npm username in the `npm_user` input, and `publish: true`. Before any publishing job starts, bootstrap checks that the `npm` environment has required reviewers. Configure that environment for `main` with the maintainer as reviewer, then add a short-lived initial-publication write token as its `NPM_TOKEN` secret. Do not put the token in workflow inputs, source files or chat. The publishing job checks `npm whoami` against the requested username, publishes the prepared archive with provenance, and creates the real `v0.1.0` tag and GitHub release only after npm succeeds. No credentials are needed for the default validation run.
+The root and `dist/` manifests stay private. CI checks the candidate checksum and extracts the tested archive into `release/`. Only that copy loses its private marker. The pinned semantic-release plugins update the version, publish with provenance and create release notes. Package lifecycle scripts stay disabled.
 
-GitHub Free does not support protected environments for private repositories. Keep validation available during private preparation; once public visibility is explicitly approved, configure the protected `npm` environment before requesting publication. Bootstrap rejects a publishing request while the source is private or the reviewer protection is absent, instead of relying on an automatically created, unprotected environment.
+Use Conventional Commits. Fixes increment the patch version and features increment the minor version. Breaking changes increment the minor version while the project is on 0.x. CI and documentation changes alone do not trigger a new version. Run `pnpm test:tooling` to check these rules locally.
 
-If npm publication succeeds but GitHub release creation fails, do not republish or create an invented baseline. Verify the registry's `0.1.0` integrity against the recorded prepared archive and confirm the exact source commit, then recover only the missing tag/release through the maintainer's approved process. Revoke and remove the bootstrap token after successful first publication. Do not publish from a developer machine.
-
-For later releases, `release.yml` accepts only `main`, requires `approved: true`, and runs full validation before entering the `npm` environment. It consumes the verified archive without recompiling. It extracts the tested package into `release/`; only that approved publishing job removes the candidate's private marker. The official npm plugin targets `release/`, updates version metadata and repacks the tested files. npm lifecycle scripts are disabled in that job to prevent rebuilding during publication. A dispatch input is not a substitute for environment protection.
-
-The default and release branch is `main`. Prepare changes on a separate `titan/*` branch and integrate reviewed work through the maintainer's approved process. Both maintained dependency audits must pass without exceptions; review [the dependency record](docs/dependencies.md). `pnpm test:tooling` loads configuration and tests commit analysis without invoking publication hooks.
-
-Once the package exists, configure an [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for owner `ciqol`, repository `nx-remote-cache`, workflow `release.yml` and environment `npm`. Configure required environment reviewers and allowed release refs where the GitHub plan supports them. These are separately authorized maintainer setup steps; the workflow does not change access controls. OIDC needs no npm token. A private repository can publish a public package, but npm provenance requires public source.
-
-The remaining release setup is confirmation of npm publisher identity/ownership, protected-environment and bootstrap-token configuration, and approval of the exact `0.1.0` artifact. Public source visibility, working public vulnerability reporting and provenance must be settled before announcing the open-source release. Windows support and complete shared-lint-preset parity remain outside the current compatibility claim; neither is required for the documented Linux/macOS release.
-
-The repository stays private unless the maintainer explicitly approves otherwise. When public visibility is approved, enable GitHub private vulnerability reporting and update SECURITY.md before public release. The reporting form cannot accept reports while the repository is private; see [GitHub's reporting requirements](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately).
+If a release stops after creating a tag or publishing to npm, compare the tag, npm integrity and workflow logs before retrying. Recover any missing release metadata separately. Never overwrite a published version.

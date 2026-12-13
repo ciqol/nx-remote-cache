@@ -37,7 +37,7 @@ Development builds/tests use pinned Node 24.22.3. The same package archive is co
 
 The [braces recursion advisory](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) was **withdrawn on October 23, 2026**. The former local patch, patch selector, and patch-specific recursion regressions have been removed. This is not an upstream fix claim: release tooling once again installs the unchanged upstream artifacts. Real configuration loading, commit-analysis checks and a direct full-tree audit remain. The former release-pattern test exercised unchanged upstream micromatch behavior and has been removed; CI invokes the standard audit CLI for both maintained trees. No advisory identifiers or severities are suppressed.
 
-The single root manifest and packed candidate manifests remain private. Publication credentials and write/OIDC permissions exist only in the explicitly approved release job. That job reuses the verified archive; it does not rebuild with publication credentials. The first release requires explicit approval of the real 0.1.0 candidate and its exact source tag before automatic release history can be used. Pre-1.0 commit analysis maps breaking changes to minor. The workflow requires the real first-release tag before running the official plugins, avoiding a custom version-policy plugin and the default first 1.0.0 calculation.
+The repository and candidate manifests remain private. Only the release job requests a publishing identity through GitHub OIDC. It reuses the verified archive and requires the tag for the published 0.1.0 source commit before running semantic-release. Breaking changes increment the minor version during 0.x.
 
 ## GitHub Actions intake
 
@@ -54,7 +54,7 @@ The new pins were checked against their official release refs. Both projects use
 
 Artifacts contain only the candidate tarball and SHA-256 manifest, exclude hidden files, and expire after seven days. Downloads select a fixed name from the current run and reject digest mismatches; consumers also verify the SHA-256 manifest. No cross-repository token or arbitrary artifact URL is accepted. Checkout never persists credentials. Verification has read-only repository permissions, timeouts, frozen installs, and no publication credentials. Maintainer titan-ron owns the integration; Dependabot monitors action pins weekly. If these actions become unsuitable, the exit path is to run packaged consumers sequentially in the verification job without external storage.
 
-The private repository permits GitHub-owned and verified actions. Workflows install the existing pinned pnpm through npm with lifecycle scripts disabled; no third-party setup action or repository-permission change is required.
+Workflows install the existing pinned pnpm through npm with lifecycle scripts disabled; no third-party setup action or repository-permission change is required.
 
 ## Standard lint configuration update
 

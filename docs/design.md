@@ -124,4 +124,4 @@ The repository manifest is the source of package metadata. After TypeScript comp
 
 CI packs from `dist/` and shares the exact candidate bytes with all consumer jobs. Tests check the file list, clean-consumer loading, declaration resolution and real Nx CLI behavior.
 
-The first `0.1.0` release uses the manually dispatched bootstrap workflow, which defaults to validation and an npm dry run. Later releases use semantic-release with GitHub OIDC and the verified archive extracted into `release/`. See [the contributor guide](../CONTRIBUTING.md#releases) for publication gates, initial authentication and recovery. The repository remains private until explicit approval; the bootstrap's publishing mode requires public source for npm provenance.
+The release job in `ci.yml` runs only on release-enabled pushes to `main` after all compatibility checks pass. It verifies the published `v0.1.0` baseline, extracts the tested package into `release/` and uses semantic-release with npm trusted publishing and provenance. See [the contributor guide](../CONTRIBUTING.md#releases) for setup and recovery.
