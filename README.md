@@ -1,68 +1,41 @@
 # Nx Remote Cache
 
-HTTP remote caching for Nx 15–20 using the [Nx self-hosted cache API](https://nx.dev/docs/kb/self-hosted-caching). Nx keeps control of task hashing, execution and local caching.
-
-Requires Node.js 18+ and a Node version supported by your installed Nx. The runner supports Nx 15–20; on newer Nx, the configure generator removes the adapter so you can use native caching.
+Share cached task outputs across developers and CI using the [Nx HTTP cache API](https://nx.dev/docs/kb/self-hosted-caching). Use this adapter on Nx 15–20.7 with Node.js 18+ and a Node version supported by your Nx release. Nx 20.8 and newer have native HTTP caching.
 
 ## Quick start
 
+On Nx 18–20, run this in your workspace:
+
 ```sh
-pnpm add -D nx-remote-cache
-pnpm exec nx generate nx-remote-cache:configure
+npx nx add nx-remote-cache
 ```
 
-Set your server and token in the environment Nx runs in:
+On Nx 15–17, run `npm install -D nx-remote-cache` followed by `npx nx g nx-remote-cache:configure`.
+
+Set the server and token in your shell or CI secrets. Keep credentials out of version control.
 
 ```sh
 export NX_SELF_HOSTED_REMOTE_CACHE_SERVER="https://cache.example.com"
 export NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN="your-token"
 ```
 
-Keep tokens in your local environment or CI secrets. Never commit them or put them in `nx.json`. The token is optional only when your server deliberately permits unauthenticated access.
+Run your usual Nx commands. By default the adapter caches `build`, `test` and `lint`. The generator preserves existing target lists and creates a blank `.env.example` if needed. Without a server, local builds warn and continue using Nx’s local cache. CI requires a server unless remote caching is explicitly skipped.
 
-The generator configures `nx.json` and adds `useLegacyCache: true` on Nx 20. It creates a blank `.env.example` if one does not exist; that example file is not loaded by Nx. Do not add this package to `nx.json.plugins`.
+## Upgrading Nx
 
-## Configure or remove
+On Nx 20.8–20.x, choose native caching when prompted, or keep the adapter with `useLegacyCache: true`. Nx 21 removes legacy runners.
 
-Run the same generator when setting up the adapter or upgrading Nx:
-
-| Installed Nx | Configure behavior                                                 |
-| ------------ | ------------------------------------------------------------------ |
-| 15–20.7      | Sets up the adapter.                                               |
-| 20.8–20.x    | Asks whether to keep the adapter or switch to native HTTP caching. |
-| 21+          | Removes the adapter and its configuration.                         |
-
-On Nx 20.8–20.x, choose explicitly in CI or other non-interactive environments:
+To preserve your cache settings during an upgrade to Nx 21, run the following **after installing Nx 21 and before running `nx migrate --run-migrations`**:
 
 ```sh
-# Keep the adapter while upgrading Nx separately.
-pnpm exec nx generate nx-remote-cache:configure --action=configure
-
-# Switch to native HTTP caching and uninstall the adapter.
-pnpm exec nx generate nx-remote-cache:configure --action=remove
+npx nx g nx-remote-cache:configure
 ```
 
-Prefer removal on Nx 20.8 before migrating to Nx 21, while the old configuration is still available. Keep the server/token environment variables; native Nx uses them too. Configure does not run automatically during `nx migrate`.
-
-Preview changes with `--dry-run`. See [configuration and troubleshooting](docs/troubleshooting.md) for manual setup, runner options, existing cache providers and cleanup details.
+The generator transfers supported settings and removes the adapter. Keep your existing server and token. See [upgrade steps and recovery](docs/troubleshooting.md#upgrading-to-nx-21) for details.
 
 ## Verify a remote hit
 
-Run a cacheable target, clear Nx's local cache with `pnpm exec nx reset`, remove that target's generated outputs, and rerun with unchanged inputs. A remote hit should restore its outputs without executing the target.
-
-For optional diagnostics:
-
-```sh
-NODE_DEBUG=nx-remote-cache pnpm exec nx run app:build
-```
-
-Replace `app:build` with your target. Diagnostics omit credentials and artifact contents. See [troubleshooting](docs/troubleshooting.md#optional-cache-trace) for failure handling and tracing guidance.
-
-## Streaming
-
-Downloads stream through decompression and validation into a staging directory. Uploads stream through compression into one private temporary archive, then stream that file to HTTP. The file supplies the API's required `Content-Length` and lets retries reuse the same bytes. The full archive is never buffered in memory, and temporary data is cleaned up after success or failure.
-
-See the [design guide](https://github.com/ciqol/nx-remote-cache/blob/HEAD/docs/design.md#streaming-boundary) for the Nx integration and archive format.
+Run a cacheable target, run `npx nx reset`, delete the target’s generated outputs, then rerun the same target with unchanged inputs. A remote hit restores the outputs without executing the task. See [optional tracing](docs/troubleshooting.md#optional-cache-trace) and [how streaming works](https://github.com/ciqol/nx-remote-cache/blob/HEAD/docs/design.md#streaming-boundary).
 
 ## Cache servers
 

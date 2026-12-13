@@ -52,7 +52,7 @@ jobs:
       - name: Pack the verified candidate once
         run: |
           mkdir candidate
-          pnpm pack --pack-destination "$GITHUB_WORKSPACE/candidate"
+          pnpm --dir dist pack --pack-destination "$GITHUB_WORKSPACE/candidate"
           (cd candidate && sha256sum *.tgz > SHA256SUMS)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

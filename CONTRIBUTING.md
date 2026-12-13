@@ -38,9 +38,9 @@ The maintainer's TypeScript authoring profile applies with one explicit override
 
 Prettier handles formatting separately from ESLint. `eslint-config-prettier` only disables conflicting lint rules; it does not run the formatter. It is omitted from this local subset because the selected rules lint Prettier's output without conflicts. Removing it restores `no-unexpected-multiline`. Reassess compatibility when adopting additional presets; the shared Ciqol configuration currently includes that compatibility layer.
 
-Use the tools' normal CLIs and official configuration APIs. There is no custom release plugin, compatibility launcher or clean script: cleanup uses the supported platforms' `rm`, compatibility uses `node --test`, and semantic-release uses its official plugins. TypeScript emits CommonJS JavaScript and declarations directly into `dist/`. The `.cts` entry gives a callable CommonJS export and matching `.d.cts` declaration without a facade generator. There is no bundler, copy hook, build wrapper or generated package manifest.
+TypeScript emits CommonJS and declarations directly into `dist/`. The `.cts` entry gives Nx a callable CommonJS export and matching `.d.cts` declaration. As in [Resenv](https://github.com/ciqol/resenv/blob/main/scripts/build.mjs), the build stages the complete package in `dist/`. The packaging step selects consumer metadata, rebases entry points and the generator factory, and copies the schema, README, LICENSE, SECURITY.md, llms.txt and consumer docs.
 
-The same consumer README ships on GitHub and npm. The distribution includes runtime code/types, generator schema/metadata, README, LICENSE, SECURITY.md, llms.txt and consumer security/troubleshooting docs. Contributor/agent instructions, compatibility evidence, dependency reviews, tests, workflows and development configuration remain repository-only. `package.json` is the single manifest and its standard `files` allowlist controls the archive; npm includes README/LICENSE automatically. As with ordinary npm packages, development dependency and script metadata remains in the manifest, but development dependencies are not installed for consumers and no install/prepare hooks are defined. `pnpm pack:check` verifies the archive file list and metadata. It installs the archive in a clean consumer, checks callable loading and declaration resolution, and verifies that npm selects the same files when repacking.
+Run `pnpm build` before packing. `pnpm pack:check` checks the exact package contents, verifies the generated manifest excludes development settings, and confirms npm selects the same files when repacking.
 
 The clean consumer loads the runner through both CommonJS `require` and ESM `import`, checks that they resolve to the same function, and compiles `.cts` and `.mts` declaration consumers. ESM interoperability uses the single CommonJS implementation; no second ESM distribution or facade is generated.
 
@@ -49,7 +49,7 @@ The clean consumer loads the runner through both CommonJS `require` and ESM `imp
 Build once, pack, then run the built-in Node test runner with the archive path:
 
 ```sh
-pnpm pack --pack-destination /tmp
+pnpm --dir dist pack --pack-destination /tmp
 NX_CACHE_TEST_ARCHIVE=/tmp/nx-remote-cache-0.1.0.tgz \
   NX_CACHE_TEST_SUITE=historical pnpm test:compatibility
 ```
@@ -62,7 +62,7 @@ Routine CI has 21 consumer cases. Manual CI with `full_compatibility: true`, and
 
 ## Releases
 
-The repository manifest and ordinary packed candidates remain `private`. `dist/` contains compiled code and declarations, not an independent publishable package. Version `0.1.0` identifies the first unpublished candidate. Release tooling has its own locked installation in `tools/release`.
+The repository manifest and ordinary packed candidates remain `private`. Use `dist/` as the package root for every candidate. Version `0.1.0` identifies the first unpublished candidate. Release tooling has its own locked installation in `tools/release`.
 
 Releases use Conventional Commits and semantic-release after the initial publication. `.releaserc.json` uses the official commit analyzer, release notes, npm and GitHub plugins. The GitHub plugin uses its defaults, including release notifications, labels and failure issues. Only the approved release job receives the corresponding issue/PR/release write permissions. The npm plugin targets the verified package extracted into `release/`; breaking changes map to a minor release while the project stays on 0.x. Fixes increment patch and features increment minor. A stable 1.0 transition requires a reviewed policy change.
 
@@ -74,7 +74,7 @@ The first release uses `bootstrap.yml` on `main`. Its default `publish: false` m
 gh workflow run bootstrap.yml --ref main
 ```
 
-The checkout and ordinary candidate remain private. Bootstrap staging removes `private` only from a separate copy of the tested package, uses standard `npm pack` without rebuilding, and records the final archive's SHA-256 and source commit. The prepared archive is shared with the publishing job rather than packed again there. No custom build, publishing wrapper or version-policy plugin is included.
+The checkout and ordinary candidate remain private. Bootstrap staging removes `private` only from a separate copy of the tested package, uses standard `npm pack` without rebuilding, and records the final archive's SHA-256 and source commit. The prepared archive is shared with the publishing job rather than packed again there. The release job consumes only the verified archive.
 
 Actual first publication requires explicit maintainer authorization, public source for provenance, an expected npm username in the `npm_user` input, and `publish: true`. Before any publishing job starts, bootstrap checks that the `npm` environment has required reviewers. Configure that environment for `main` with the maintainer as reviewer, then add a short-lived initial-publication write token as its `NPM_TOKEN` secret. Do not put the token in workflow inputs, source files or chat. The publishing job checks `npm whoami` against the requested username, publishes the prepared archive with provenance, and creates the real `v0.1.0` tag and GitHub release only after npm succeeds. No credentials are needed for the default validation run.
 
@@ -91,7 +91,3 @@ Once the package exists, configure an [npm trusted publisher](https://docs.npmjs
 The remaining release setup is confirmation of npm publisher identity/ownership, protected-environment and bootstrap-token configuration, and approval of the exact `0.1.0` artifact. Public source visibility, working public vulnerability reporting and provenance must be settled before announcing the open-source release. Windows support and complete shared-lint-preset parity remain outside the current compatibility claim; neither is required for the documented Linux/macOS release.
 
 The repository stays private unless the maintainer explicitly approves otherwise. When public visibility is approved, enable GitHub private vulnerability reporting and update SECURITY.md before public release. The reporting form cannot accept reports while the repository is private; see [GitHub's reporting requirements](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately).
-
-## Packaging comparison
-
-[Resenv's build script](https://github.com/ciqol/resenv/blob/main/scripts/build.mjs) builds dual-format facades, rebases package metadata and copies files into a separate publish root. That serves its multi-entry dual-format contract but is custom packaging too. This adapter has a CommonJS-only host and needs neither a bundler nor facade generation. Standard TypeScript emission and npm's `files` allowlist keep one manifest, preserve consumer document paths, and avoid asset copying or metadata rewriting. The clean-consumer checks protect entry points, generator paths, dependency boundaries and declarations.

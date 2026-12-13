@@ -66,7 +66,7 @@ Keep both server/token environment variables for native caching. If the runner h
 
 ### The server URL is missing
 
-Set `NX_SELF_HOSTED_REMOTE_CACHE_SERVER` to the server base URL. The adapter appends `/v1/cache/{hash}`.
+When the server is missing, local runs warn and continue with the local cache. Runs with `CI` enabled require a server unless remote caching is skipped. A malformed URL fails in either environment. Set `NX_SELF_HOSTED_REMOTE_CACHE_SERVER` to the server base URL. The adapter appends `/v1/cache/{hash}`.
 
 ### Authentication fails
 
@@ -106,9 +106,23 @@ Use `--skip-remote-cache` when the installed Nx release supports it, or set `NX_
 
 This version supports both native HTTP caching and the adapter. Use `nx generate nx-remote-cache:configure --action=configure` to retain the adapter with the legacy cache, or `--action=remove` to use native caching and uninstall the adapter. The interactive generator offers the same choice. On Nx 21+, the generator removes the unsupported adapter by default.
 
-### Cacheable targets disappeared after upgrading to Nx 21
+### Upgrading to Nx 21
 
-Nx's own migrations may delete `tasksRunnerOptions` before you run this package's cleanup generator. The generator can transfer `cacheableOperations` only while that list is still present. Prefer `--action=remove` on Nx 20.8 before the Nx 21 migration. If the list is already gone, review your previous configuration and set `targetDefaults.<target>.cache` as needed; cleanup cannot reconstruct deleted settings.
+Nx can delete `tasksRunnerOptions` when it applies migrations. The adapter needs those options to transfer cacheable targets, parallelism and the cache directory. Keep a copy of your original `nx.json` in version control.
+
+On Nx 20.8, run `npx nx g nx-remote-cache:configure` and choose native caching before upgrading. If upgrading directly from an older version, run the generator between the two phases of the upgrade. For example, in an npm workspace:
+
+```sh
+npx nx migrate nx@21
+npm install
+npx nx g nx-remote-cache:configure
+npx nx migrate --run-migrations
+npx nx reset
+```
+
+Use your workspace’s package manager for installation. Review the generated migration plan and follow [Nx’s upgrade guidance](https://nx.dev/docs/guides/tips-n-tricks/advanced-update) when crossing multiple major versions. The generator preserves existing native settings. If it reports options that require manual migration, resolve them before applying the Nx migrations.
+
+If you already applied the migrations, compare your previous `nx.json` with the current file. Restore missing `cacheableOperations` as `targetDefaults.<target>.cache`, and move `parallel` and `cacheDirectory` to the top level. Keep explicit native settings and existing environment variables. Run the generator to remove any remaining adapter dependency.
 
 ### Optional cache trace
 

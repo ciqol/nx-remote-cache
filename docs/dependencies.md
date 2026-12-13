@@ -4,19 +4,11 @@ Reviewed 2026-11-15. Maintainer: titan-ron.
 
 ## Runtime and generator
 
-`semver` and `tar-stream` are the direct runtime dependencies; Nx is a peer. The generator uses the installed Nx devkit exports instead of adding a potentially mismatched `@nx/devkit`. Development overrides and release tools are excluded from the distribution. The published requirements remain Node `>=18` and Nx `>=15`; the runner supports Nx 15 through 20, while the generator also cleans up newer workspaces.
+`semver` is the sole direct runtime dependency. Nx is a peer. The generator uses the installed Nx devkit exports instead of adding a potentially mismatched `@nx/devkit`. Development overrides and release tools are excluded from the distribution. The published requirements remain Node `>=18` and Nx `>=15`; the runner supports Nx 15 through 20, while the generator also cleans up newer workspaces.
 
-## Streaming tar intake
+## Archive handling
 
-Reviewed 2026-12-08. Maintainer: titan-ron.
-
-- **Need** Recent `tar` 7 advisories include PAX parsing and framing issues in the `Parser` and `ReadEntry` APIs used here. The adapter already avoided upstream filesystem extraction. Node supplies compression and streams. A maintained tar codec handles header checksums, PAX records and generation while the adapter owns cache layout, resource limits, path/link validation and installation.
-- **Selection** [`tar-stream@3.3.0`](https://github.com/mafintosh/tar-stream/tree/v3.3.0) provides CommonJS, bundled declarations and entry-by-entry streams with backpressure. The V7 option admits native Nx headers while retaining checksum validation. The adapter requires two end blocks and rejects nonzero data after the first marker. Version 3.3.0 also validates NULs in PAX paths and forwards entry stream errors to the parser.
-- **Alternatives** `tar@7.5.24` fixes one of the audited findings and leaves the others. The fixed `tar` 8 releases, including current 8.1.5, declare Node >=22. A handwritten codec would retain responsibility for framing, checksums and extended records here. `modern-tar@0.8.7` provides Node 18 streaming via an ESM-only API and has a pre-1.0 contract. The selected release uses the existing CommonJS build and has a longer adoption history.
-- **Health** npm reported 167,923,809 downloads for 2026-12-01 through 2026-12-07. The canonical repository is active and unarchived. At review it had 440 stars, 111 forks, 38 open issues/PRs, and 45 contributors listed by GitHub. Version 3.3.0 was published November 23, 2026. npm lists Mathias Buus as sole maintainer and does not expose MFA status.
-- **Trust** The registry artifact's SHA-512 matches npm metadata. Its JavaScript, declarations and license match the upstream tag and registry commit `9ac0eb519365346a94dbbe9fc275b0c19d4a89e5`. npm verified registry signatures for all 13 packages in an isolated installation. The direct package publishes no provenance attestation.
-- **License and capabilities** The distributed dependency uses MIT. Its production tree contains MIT and Apache-2.0 packages, compatible with the adapter's distribution, and no install hooks. The `bare-fs` branch adds native artifacts to the installation footprint. Standard Node resolves its own filesystem binding, and the adapter uses only the streaming APIs. Installation uses disabled lifecycle scripts. The isolated production audit passed at low and the CommonJS APIs loaded on Node 18.20.8.
-- **Control** Pin the direct version and the registry integrity in the lockfile. The existing weekly Dependabot root entry monitors the runtime dependency. To replace it, keep the filesystem staging and stream limits in the adapter, and re-run the unsafe-input suite and real native-client interoperability checks.
+The adapter reads and writes the Nx gzip/tar cache format with Node 18 built-ins. Removing the direct `tar-stream@3.3.0` dependency makes this repository responsible for tar framing, checksums and extended headers. The archive security suite and two-way interoperability tests with native Nx cover that boundary. See the [wire format](design.md#captured-native-wire-format) and [extraction rules](security.md#extraction-rules).
 
 Supporting historical Nx versions is not a security backport. Those temporary consumer installations deliberately use old versions and can have upstream advisories. Prefer patched Nx releases and native caching where possible. A clean tooling audit does not clear a consumer's Nx installation.
 

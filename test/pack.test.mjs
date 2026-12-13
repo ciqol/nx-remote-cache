@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 test('the packed package exposes one CommonJS runner to require and import consumers with matching types', { timeout: 180_000 }, () => {
   const destination = mkdtempSync(join(tmpdir(), 'nx-package-'));
   try {
-    const output = execFileSync('pnpm', ['pack', '--pack-destination', destination], { encoding: 'utf8' });
+    const output = execFileSync('pnpm', ['--dir', 'dist', 'pack', '--pack-destination', destination], { encoding: 'utf8' });
     const tarball = output.trim().split(/\r?\n/u).at(-1);
     assert.ok(tarball, 'pnpm pack must report a tarball path');
     const entries = execFileSync('tar', ['-tzf', tarball], {
@@ -24,28 +24,30 @@ test('the packed package exposes one CommonJS runner to require and import consu
       'package/LICENSE',
       'package/README.md',
       'package/SECURITY.md',
-      'package/dist/archive.d.ts',
-      'package/dist/archive.js',
-      'package/dist/cache-client.d.ts',
-      'package/dist/cache-client.js',
-      'package/dist/config.d.ts',
-      'package/dist/config.js',
-      'package/dist/errors.d.ts',
-      'package/dist/errors.js',
-      'package/dist/generators/init/generator.d.ts',
-      'package/dist/generators/init/generator.js',
-      'package/dist/generators/init/remove-adapter.d.ts',
-      'package/dist/generators/init/remove-adapter.js',
-      'package/dist/index.cjs',
-      'package/dist/index.d.cts',
-      'package/dist/nx-compat.d.ts',
-      'package/dist/nx-compat.js',
-      'package/dist/runner.d.ts',
-      'package/dist/runner.js',
-      'package/dist/tar-framing.d.ts',
-      'package/dist/tar-framing.js',
-      'package/dist/types.d.ts',
-      'package/dist/types.js',
+      'package/archive.d.ts',
+      'package/archive.js',
+      'package/cache-client.d.ts',
+      'package/cache-client.js',
+      'package/config.d.ts',
+      'package/config.js',
+      'package/errors.d.ts',
+      'package/errors.js',
+      'package/generators/init/generator.d.ts',
+      'package/generators/init/generator.js',
+      'package/generators/init/remove-adapter.d.ts',
+      'package/generators/init/remove-adapter.js',
+      'package/index.cjs',
+      'package/index.d.cts',
+      'package/nx-compat.d.ts',
+      'package/nx-compat.js',
+      'package/runner.d.ts',
+      'package/runner.js',
+      'package/tar-reader.d.ts',
+      'package/tar-reader.js',
+      'package/tar-writer.d.ts',
+      'package/tar-writer.js',
+      'package/types.d.ts',
+      'package/types.js',
       'package/docs/security.md',
       'package/docs/troubleshooting.md',
       'package/generators.json',
@@ -65,8 +67,8 @@ test('the packed package exposes one CommonJS runner to require and import consu
     assert.equal(manifest.name, 'nx-remote-cache');
     assert.equal(manifest.type, 'commonjs');
     assert.equal(manifest.module, undefined);
-    assert.equal(manifest.main, './dist/index.cjs');
-    assert.equal(manifest.types, './dist/index.d.cts');
+    assert.equal(manifest.main, './index.cjs');
+    assert.equal(manifest.types, './index.d.cts');
     assert.deepEqual(Object.keys(manifest.exports['.']), ['types', 'require', 'default']);
     assert.equal(manifest.version, source.version);
     assert.equal(manifest.author.name, 'titan-ron');
@@ -76,8 +78,11 @@ test('the packed package exposes one CommonJS runner to require and import consu
     assert.equal(manifest.engines.node, '>=18');
     assert.equal(manifest.peerDependencies.nx, '>=15.0.0');
     assert.equal(manifest.repository.url, 'git+https://github.com/ciqol/nx-remote-cache.git');
-    for (const lifecycle of ['preinstall', 'install', 'postinstall', 'prepare', 'prepack', 'postpack', 'prepublishOnly']) {
-      assert.equal(manifest.scripts?.[lifecycle], undefined, `Unexpected automatic lifecycle '${lifecycle}'`);
+    assert.deepEqual(manifest.dependencies, source.dependencies);
+    assert.deepEqual(manifest.peerDependencies, source.peerDependencies);
+    assert.deepEqual(manifest.exports['.'], { types: manifest.types, require: manifest.main, default: manifest.main });
+    for (const field of ['scripts', 'devDependencies', 'packageManager', 'pnpm', 'overrides', 'publishConfig', 'files']) {
+      assert.equal(Object.hasOwn(manifest, field), false, `Development field '${field}' in packed manifest`);
     }
 
     const consumer = join(destination, 'consumer');
@@ -97,7 +102,7 @@ test('the packed package exposes one CommonJS runner to require and import consu
     execFileSync('pnpm', ['install', '--ignore-workspace', '--no-frozen-lockfile', '--ignore-scripts'], { cwd: consumer, encoding: 'utf8', timeout: 120_000 });
     const consumerRequire = createRequire(join(consumer, 'package.json'));
     assert.equal(typeof consumerRequire('nx-remote-cache'), 'function');
-    assert.equal(consumerRequire('nx-remote-cache/generators.json').generators.init.factory, './dist/generators/init/generator#initGenerator');
+    assert.equal(consumerRequire('nx-remote-cache/generators.json').generators.init.factory, './generators/init/generator#initGenerator');
     assert.equal(consumerRequire('nx-remote-cache/package.json').version, source.version);
     const esmConsumer = join(consumer, 'consumer.mjs');
     writeFileSync(

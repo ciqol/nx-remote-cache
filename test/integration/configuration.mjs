@@ -65,7 +65,7 @@ while time.monotonic() < deadline:
         output.extend(chunk)
         transcript.write(chunk)
         transcript.flush()
-        if not answered and sys.argv[2] != 'none' and b'Use native HTTP caching and remove nx-remote-cache' in output and b'Keep nx-remote-cache with useLegacyCache:' in output:
+        if not answered and sys.argv[2] != 'none' and b'Use native Nx caching and remove nx-remote-cache' in output and b'Keep nx-remote-cache' in output:
             os.write(terminal, b'\x1b[B\r' if sys.argv[2] == 'configure' else b'\r')
             answered = True
     completed, child_status = os.waitpid(pid, os.WNOHANG)
