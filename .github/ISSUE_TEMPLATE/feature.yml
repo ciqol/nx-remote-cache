@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a change to the adapter or its setup.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This request is public. Omit credentials, private configuration and cache artifacts.
+        Report suspected vulnerabilities through the [security policy](https://github.com/ciqol/nx-remote-cache/security/policy).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the use case, the relevant Nx versions and any current workaround.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How should the adapter behave?
+      description: Give a small example of the outcome you want.
+    validations:
+      required: true

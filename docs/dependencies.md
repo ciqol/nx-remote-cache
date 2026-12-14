@@ -41,7 +41,9 @@ The repository and candidate manifests remain private. Only the release job requ
 
 ## GitHub Actions intake
 
-Official GitHub actions use exact semantic version tags. The table records the commits those tags resolved to at review time. The artifact actions let CI build once and test the same bytes in every consumer. Alternatives considered were rebuilding in each job (the prior redundant cost), one long serial job (less failure isolation), and external artifact storage (unnecessary credentials/service). Official same-run artifacts fit the existing GitHub workflow and require no new service account.
+Both workflows reference exact release tags. [actions.lock](../.github/workflows/actions.lock) pins those tags to the reviewed commits below. After an approved action change, run [`gh actions-lock`](https://github.com/github/gh-actions-lock) from the repository root, review the generated diff against this table and run `gh actions-lock --no-fix` to verify both workflows.
+
+The artifact actions let CI build once and test the same bytes in every consumer. Alternatives considered were rebuilding in each job (the prior redundant cost), one long serial job (less failure isolation), and external artifact storage (unnecessary credentials/service). Official same-run artifacts fit the existing GitHub workflow and require no new service account.
 
 | Action                                                                                        | Release | Reviewed commit                            |
 | --------------------------------------------------------------------------------------------- | ------- | ------------------------------------------ |
