@@ -12,7 +12,7 @@ pnpm --dir tools/release install --frozen-lockfile --ignore-scripts
 pnpm format:check
 pnpm lint
 pnpm typecheck
-pnpm test
+pnpm test:coverage
 pnpm test:tooling
 pnpm audit --audit-level low
 pnpm --dir tools/release audit --audit-level low
@@ -25,6 +25,14 @@ Add regression coverage for behavior changes. Protocol or archive changes must b
 Use named imports from `node:process` and `node:` built-ins. Optional diagnostics use `node:util`'s `debuglog('nx-remote-cache')`; never log URLs, credentials, headers, response bodies or artifact contents. [AGENTS.md](AGENTS.md) maps the code and checks for coding agents; [llms.txt](llms.txt) describes deterministic consumer setup.
 
 Formatting runs directly through `pnpm format` (`prettier --write .`) and `pnpm format:check` (`prettier --check .`). CI's `verify` job requires `format:check`, `lint` and `typecheck` before building the candidate. Pull requests, default-branch pushes and manual CI run those checks; approved releases reuse the same CI workflow. No pre-commit hook or hook installer is configured. Run `pnpm format` locally or use an editor's Prettier integration before committing; CI remains the shared gate.
+
+## Test coverage
+
+Use `pnpm test` for a quick local run. CI runs the same suite once with `pnpm test:coverage` in `verify`. Vitest requires at least 90% of lines, statements and functions and 85% of branches across the source tree. Add tests for missed behavior when coverage drops.
+
+Open `coverage/index.html` locally to see uncovered branches. The GitHub Actions run summary shows the totals. Download the separate `vitest-coverage` artifact within seven days for the HTML report, JSON summary and Cobertura XML. A missed threshold fails verification and still produces reports.
+
+Coverage includes unimported source files and excludes test files. The two-line CommonJS entry point `src/index.cts` uses an export assignment that the V8 provider cannot parse. The clean-consumer `pack:check` tests the compiled entry point with both loaders. The separate release tooling and packaged Nx compatibility suites do not contribute to the percentages.
 
 ## Tool configuration and package contents
 
