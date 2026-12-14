@@ -39,6 +39,16 @@ The [braces recursion advisory](https://github.com/advisories/GHSA-vfj7-8cjw-p6x
 
 The repository and candidate manifests remain private. Only the release job requests a publishing identity through GitHub OIDC. It reuses the verified archive and requires the tag for the published 0.1.0 source commit before running semantic-release. Breaking changes increment the minor version during 0.x.
 
+## Test coverage provider
+
+On 2026-12-14, titan-ron approved [`@vitest/coverage-v8` 5.0.4](https://github.com/vitest-dev/vitest/tree/v5.0.4/packages/coverage-v8) as a development dependency matching Vitest 5.0.4. It maps V8 execution counts back to TypeScript and produces HTML, JSON and Cobertura reports. Raw Node counters lack that mapping for Vitest workers. The Istanbul provider would instrument source before execution. V8 uses the existing Node 24 runtime and test suite.
+
+The [npm package](https://www.npmjs.com/package/@vitest/coverage-v8/v/5.0.4) had five maintainers and 72,714,200 downloads during December 7–13, 2026. The 5.0 series shipped six stable versions from September 3 through October 15. The upstream issue tracker was active in December. The tarball SHA-512 matched the npm provenance subject for the Vitest repository's publishing workflow. The registry metadata did not establish individual maintainer MFA settings.
+
+The provider adds 11 transitive packages. All 12 additions declare MIT licenses and have no install lifecycle hooks. The frozen tree passed the low-severity audit. The provider uses the Node inspector in process, reads sources and writes local reports. The existing artifact action uploads those reports separately from the package. No publishing permission or external reporting service is needed.
+
+Keep the provider and Vitest pinned together in the root lockfile. The maintainer reviews weekly Dependabot updates and CI audits. To remove the provider, switch verification back to `pnpm test`, remove the coverage steps and configuration, then remove the development dependency and its unused lockfile entries.
+
 ## GitHub Actions intake
 
 Both workflows reference exact release tags. [actions.lock](../.github/workflows/actions.lock) pins those tags to the reviewed commits below. After an approved action change, run [`gh actions-lock`](https://github.com/github/gh-actions-lock) from the repository root, review the generated diff against this table and run `gh actions-lock --no-fix` to verify both workflows.
@@ -54,7 +64,7 @@ The artifact actions let CI build once and test the same bytes in every consumer
 
 GitHub maintains both artifact actions under the MIT license. At review, upload had 4,259 stars, 1,108 forks, and at least 45 contributors; download had 1,931 stars, 755 forks, and at least 35 contributors. Both artifact releases were published October 7, 2026. These figures support maintenance/adoption review, not a security guarantee.
 
-Artifacts contain only the candidate tarball and SHA-256 manifest, exclude hidden files, and expire after seven days. Downloads select a fixed name from the current run and reject digest mismatches; consumers also verify the SHA-256 manifest. No cross-repository token or arbitrary artifact URL is accepted. Checkout never persists credentials. Verification has read-only repository permissions, timeouts, frozen installs, and no publication credentials. Maintainer titan-ron owns the integration; Dependabot monitors action versions weekly. If these actions become unsuitable, the exit path is to run packaged consumers sequentially in the verification job without external storage.
+The candidate artifact contains only the tarball and SHA-256 manifest. The separate coverage artifact contains test reports. Both exclude hidden files and expire after seven days. Downloads select a fixed name from the current run and reject digest mismatches; consumers also verify the SHA-256 manifest. No cross-repository token or arbitrary artifact URL is accepted. Checkout never persists credentials. Verification has read-only repository permissions, timeouts, frozen installs, and no publication credentials. Maintainer titan-ron owns the integration; Dependabot monitors action versions weekly. If these actions become unsuitable, the exit path is to run packaged consumers sequentially in the verification job without external storage.
 
 Workflows install the existing pinned pnpm through npm with lifecycle scripts disabled; no third-party setup action or repository-permission change is required.
 

@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
 const BLOCK_SIZE = 512;
+const entryKinds = { directory: '5', file: '0', link: '1', pax: 'x', symlink: '2', longName: 'L', longLink: 'K' };
 
 export type TestTarEntry = {
   readonly body?: Buffer;
@@ -11,7 +12,7 @@ export type TestTarEntry = {
   readonly name: string;
   readonly mode?: number;
   readonly omitMode?: boolean;
-  readonly type?: 'directory' | 'file' | 'link' | 'pax' | 'symlink';
+  readonly type?: 'directory' | 'file' | 'link' | 'pax' | 'symlink' | 'longName' | 'longLink';
 };
 
 type WriteOctalOptions = {
@@ -73,16 +74,7 @@ const headerFor = (entry: TestTarEntry): Buffer => {
   writeOctal(header, entry.headerSize ?? entry.body?.length ?? 0, { offset: 124, length: 12 });
   writeOctal(header, 0, { offset: 136, length: 12 });
   header.fill(0x20, 148, 156);
-  header[156] =
-    entry.type === 'directory'
-      ? '5'.charCodeAt(0)
-      : entry.type === 'symlink'
-        ? '2'.charCodeAt(0)
-        : entry.type === 'link'
-          ? '1'.charCodeAt(0)
-          : entry.type === 'pax'
-            ? 'x'.charCodeAt(0)
-            : '0'.charCodeAt(0);
+  header[156] = entryKinds[entry.type ?? 'file'].charCodeAt(0);
   if (entry.linkName) {
     header.write(entry.linkName, 157, 100, 'utf8');
   }
