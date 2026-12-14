@@ -94,6 +94,21 @@ jobs:
     with:
       full: ${{ inputs.full_compatibility || (github.event_name == 'push' && vars.RELEASE_ENABLED == 'true') }}
 
+  checks:
+    needs: [verify, compatibility]
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: 'Require verification and every compatibility suite'
+        env:
+          VERIFY_RESULT: '${{ needs.verify.result }}'
+          COMPATIBILITY_RESULT: '${{ needs.compatibility.result }}'
+        run: |
+          test "$VERIFY_RESULT" = success
+          test "$COMPATIBILITY_RESULT" = success
+
   release:
     needs: [verify, compatibility]
     if: >-
