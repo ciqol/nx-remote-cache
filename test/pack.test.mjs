@@ -56,6 +56,11 @@ test('the packed package exposes one CommonJS runner to require and import consu
       'package/package.json',
     ];
     assert.deepEqual(entries.sort(), expected.sort());
+    assert.deepEqual(
+      execFileSync('tar', ['-xOf', tarball, 'package/SECURITY.md']),
+      readFileSync('SECURITY.md'),
+      'the package must ship the current security policy',
+    );
     const source = JSON.parse(readFileSync('package.json', 'utf8'));
     const manifest = JSON.parse(
       execFileSync('tar', ['-xOf', tarball, 'package/package.json'], {
