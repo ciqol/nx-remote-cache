@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a problem with cache transfers, task outputs or workspace configuration.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. For suspected vulnerabilities, follow the [security policy](https://github.com/ciqol/nx-remote-cache/security/policy).
+        Use synthetic examples. Omit credentials, server addresses, private paths, cache artifacts and raw logs.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Versions and environment
+      description: Include nx-remote-cache, Nx, Node.js, your operating system and whether this happens locally or in CI.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Give the smallest sequence of commands and configuration changes that reproduces the problem in a clean workspace.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Describe what happened and include a sanitized error message if relevant.
+    validations:
+      required: true
