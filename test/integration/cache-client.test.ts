@@ -118,6 +118,24 @@ describe('RemoteCacheClient', () => {
     await expect(client(await listen(server)).store('409', root)).resolves.toBe(true);
   });
 
+  it.each(['0', 'Thu, 01 Jan 1970 00:00:00 GMT', 'invalid'])('retries a rate-limited read with Retry-After %s', async (retryAfter) => {
+    let requests = 0;
+    const warnings: string[] = [];
+    const server = createServer((_request, response) => {
+      requests += 1;
+      if (requests === 1) {
+        response.writeHead(429, { 'Retry-After': retryAfter }).end();
+        return;
+      }
+      response.writeHead(404).end();
+    });
+    servers.push(server);
+    const remote = client(await listen(server), { warnings });
+    await expect(remote.retrieve('limited', await temporaryDirectory())).resolves.toBe(false);
+    expect(requests).toBe(2);
+    expect(warnings).toEqual([]);
+  });
+
   it('fails open once after bounded 5xx retries', async () => {
     let requestCount = 0;
     const warnings: string[] = [];

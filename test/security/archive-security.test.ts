@@ -168,6 +168,47 @@ describe('archive extraction security', () => {
     await expectRejected([{ name: 'dist/file' }, { name: 'dist/file' }]);
   });
 
+  it('applies GNU long paths and symlink targets only to the next entry', async () => {
+    const root = await temporaryDirectory();
+    const archive = join(root, 'gnu.tar.gz');
+    const cache = join(root, 'cache');
+    const target = 'a'.repeat(120);
+    const alias = 'b'.repeat(120);
+    await writeTestTarGzip(archive, [
+      { name: '././@LongLink', type: 'longName', body: Buffer.from(`${target}\0`) },
+      { name: 'truncated', body: Buffer.from('output') },
+      { name: '././@LongLink', type: 'longName', body: Buffer.from(`${alias}\0`) },
+      { name: '././@LongLink', type: 'longLink', body: Buffer.from(`${target}\0`) },
+      { name: 'short-link', type: 'symlink', linkName: 'truncated' },
+      { name: 'terminalOutput' },
+      { name: 'code', body: Buffer.alloc(4) },
+    ]);
+
+    await expect(extractNativeArchive(createReadStream(archive), cache, { maxExtractedSizeBytes: 16_384, hash: '123' })).resolves.toBe(true);
+    const link = join(cache, '123', 'outputs', alias);
+    expect(await readlink(link)).toBe(target);
+    expect(await readFile(link, 'utf8')).toBe('output');
+  });
+
+  it.each([
+    ['longName', 'unterminated', /invalid termination/u],
+    ['longLink', 'visible\0hidden', /invalid termination/u],
+    ['pax', 'invalid', /invalid length/u],
+    ['pax', 'x path=a\n', /invalid decimal/u],
+    ['pax', '9 path=ab\n', /declared length/u],
+    ['pax', '8 abcde\n', /invalid fields/u],
+    ['pax', '9 path=a\n9 path=b\n', /repeated or empty/u],
+    ['pax', '8 path=\n', /repeated or empty/u],
+    ['pax', '11 other=a\n', /unsupported keyword/u],
+  ] as const)('rejects malformed %s metadata %j before installing a cache entry', async (type, record, message) => {
+    const root = await temporaryDirectory();
+    const archive = join(root, 'invalid-extension.tar.gz');
+    const cache = join(root, 'cache');
+    await writeTestTarGzip(archive, [{ name: 'extension', type, body: Buffer.from(record) }, { name: 'result' }]);
+    await expect(extractNativeArchive(createReadStream(archive), cache, { maxExtractedSizeBytes: 4096, hash: '123' })).rejects.toThrow(message);
+    expect(await readdir(cache)).toEqual([]);
+  });
+
   it('rejects traversal supplied through a PAX path record', async () => {
     const root = await temporaryDirectory();
     const archive = join(root, 'pax-traversal.tar.gz');
