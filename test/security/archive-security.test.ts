@@ -195,6 +195,29 @@ describe('archive extraction security', () => {
     });
   });
 
+  it('rejects oversized PAX names before filesystem operations', async () => {
+    const root = await temporaryDirectory();
+    const archive = join(root, 'large-name.tgz');
+    const name = 'a'.repeat(4097);
+    const record = Buffer.from(`4108 path=${name}\n`);
+    expect(record.length).toBe(4108);
+    await writeTestTarGzip(archive, [{ type: 'pax', name: 'PaxHeader', body: record }, { name: 'result' }]);
+    await expect(extractNativeArchive(createReadStream(archive), join(root, 'cache'), { maxExtractedSizeBytes: 16384, hash: '123' })).rejects.toThrow(
+      /path size limit/u,
+    );
+  });
+
+  it('rejects nonzero entry padding before installing a cache hit', async () => {
+    const root = await temporaryDirectory();
+    const archive = await maliciousArchive(root, [{ name: 'terminalOutput' }, { name: 'code' }]);
+    const tar = gunzipSync(await readFile(archive));
+    tar[1023] = 1;
+    await writeFile(archive, gzipSync(tar));
+    await expect(extractNativeArchive(createReadStream(archive), join(root, 'cache'), { maxExtractedSizeBytes: 4096, hash: '123' })).rejects.toThrow(
+      /nonzero padding/u,
+    );
+  });
+
   it('rejects a tar header with a bad checksum', async () => {
     const root = await temporaryDirectory();
     const archive = await maliciousArchive(root, [{ name: 'terminalOutput' }, { name: 'code' }]);

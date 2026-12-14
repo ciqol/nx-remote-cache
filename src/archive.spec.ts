@@ -1,11 +1,12 @@
 import { createReadStream } from 'node:fs';
-import { mkdir, mkdtemp, readFile, readlink, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readlink, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createLegacyEntry } from '../test/helpers';
 import { readTestTarGzip, writeTestTarGzip } from '../test/tar-fixtures';
 import { createNativeArchive, extractNativeArchive } from './archive';
+import { writeTarArchive } from './tar-writer';
 
 const temporaryDirectories: string[] = [];
 
@@ -29,6 +30,31 @@ describe('native archive translation', () => {
       /exceeds maxArtifactSizeBytes/u,
     );
     await expect(readFile(archive)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('rejects cyclic output links before upload and removes the temporary file', async () => {
+    const root = await temporaryDirectory();
+    const archivePath = join(root, 'cycle.tgz');
+    await createLegacyEntry(root, 'cycle');
+    const outputs = join(root, 'cycle', 'outputs');
+    await symlink('second', join(outputs, 'first'));
+    await symlink('first', join(outputs, 'second'));
+    await expect(createNativeArchive(root, 'cycle', { archivePath })).rejects.toThrow(/cyclic or excessive/u);
+    await expect(readFile(archivePath)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it.each([0, 2, 5])('rejects a stale file size of %i bytes when streaming an output', async (size) => {
+    const file = join(await temporaryDirectory(), 'result');
+    await writeFile(file, 'abc');
+    const entries = async function* () {
+      yield { name: 'result', type: 'file' as const, body: file, size, mode: 0o600 };
+    };
+    const consume = async () => {
+      for await (const chunk of writeTarArchive(entries())) {
+        expect(chunk.length).toBeGreaterThan(0);
+      }
+    };
+    await expect(consume()).rejects.toThrow(/changed size/u);
   });
 
   it('matches the captured root layout and binary exit code', async () => {
@@ -82,7 +108,7 @@ describe('native archive translation', () => {
     expect(await readFile(join(cache, 'encoding', 'code'), 'utf8')).toBe(String(code));
   });
 
-  it.each(['-1', '4294967296', 'NaN'])('rejects an invalid native exit code %s', async (code) => {
+  it.each(['-1', '4294967296', 'NaN', '', '0x10', '1'.repeat(13)])('rejects an invalid native exit code %s', async (code) => {
     const root = await temporaryDirectory();
     const cache = join(root, 'cache');
     await createLegacyEntry(cache, 'invalid-code');
@@ -126,14 +152,42 @@ describe('native archive translation', () => {
     await expect(readFile(join(targetCache, '789', 'outputs', 'long', longName), 'utf8')).resolves.toBe('long path\n');
   });
 
+  it('preserves a long UTF-8 symlink target and a 100-byte header name', async () => {
+    const root = await temporaryDirectory();
+    const cache = join(root, 'cache');
+    const archive = join(root, 'links.tar.gz');
+    const target = 'é'.repeat(55);
+    const name = 'a'.repeat(100);
+    await createLegacyEntry(cache, 'links');
+    const outputs = join(cache, 'links', 'outputs');
+    await writeFile(join(outputs, target), 'linked bytes');
+    await symlink(target, join(outputs, name));
+    await createNativeArchive(cache, 'links', { archivePath: archive });
+    const restored = join(root, 'restored');
+    await extractNativeArchive(createReadStream(archive), restored, { hash: 'links', maxExtractedSizeBytes: 1024 * 1024 });
+    const link = join(restored, 'links', 'outputs', name);
+    expect(await readlink(link)).toBe(target);
+    expect(await readFile(link, 'utf8')).toBe('linked bytes');
+  });
+
+  it('preserves an existing destination when exclusive archive creation fails', async () => {
+    const root = await temporaryDirectory();
+    const cache = join(root, 'cache');
+    const archive = join(root, 'existing.tar.gz');
+    await createLegacyEntry(cache, 'existing');
+    await writeFile(archive, 'existing bytes');
+    await expect(createNativeArchive(cache, 'existing', { archivePath: archive })).rejects.toMatchObject({ code: 'EEXIST' });
+    expect(await readFile(archive, 'utf8')).toBe('existing bytes');
+  });
+
   it('restores the V7 tar headers emitted by the native Nx writer', async () => {
     const root = await temporaryDirectory();
     const archive = join(root, 'native-v7.tar.gz');
     const cache = join(root, 'cache');
     await writeTestTarGzip(archive, [
       { body: Buffer.from('native\n'), format: 'v7', name: 'dist/result.txt' },
-      { body: Buffer.from('terminal\n'), format: 'v7', name: 'terminalOutput' },
-      { body: Buffer.alloc(4), format: 'v7', name: 'code' },
+      { body: Buffer.from('terminal\n'), format: 'v7', name: 'terminalOutput', omitMode: true },
+      { body: Buffer.alloc(4), format: 'v7', name: 'code', omitMode: true },
     ]);
 
     await expect(extractNativeArchive(createReadStream(archive), cache, { maxExtractedSizeBytes: 1024 * 1024, hash: 'v7' })).resolves.toBe(true);

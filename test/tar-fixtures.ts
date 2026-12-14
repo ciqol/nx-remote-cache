@@ -10,6 +10,7 @@ export type TestTarEntry = {
   readonly linkName?: string;
   readonly name: string;
   readonly mode?: number;
+  readonly omitMode?: boolean;
   readonly type?: 'directory' | 'file' | 'link' | 'pax' | 'symlink';
 };
 
@@ -64,7 +65,9 @@ const writeOctal = (header: Buffer, value: number, options: WriteOctalOptions): 
 const headerFor = (entry: TestTarEntry): Buffer => {
   const header = Buffer.alloc(BLOCK_SIZE);
   header.write(entry.name, 0, 100, 'utf8');
-  writeOctal(header, entry.mode ?? 0o600, { offset: 100, length: 8 });
+  if (!entry.omitMode) {
+    writeOctal(header, entry.mode ?? 0o600, { offset: 100, length: 8 });
+  }
   writeOctal(header, 0, { offset: 108, length: 8 });
   writeOctal(header, 0, { offset: 116, length: 8 });
   writeOctal(header, entry.headerSize ?? entry.body?.length ?? 0, { offset: 124, length: 12 });

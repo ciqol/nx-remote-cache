@@ -21,6 +21,8 @@ test('semantic-release loads standard plugins and analyzes pre-1.0 commits witho
   const { analyzeCommits } = await import(pathToFileURL(requireRelease.resolve('@semantic-release/commit-analyzer')).href);
   const [, analyzerOptions] = options.plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === '@semantic-release/commit-analyzer');
   for (const [message, expected] of [
+    ['ci(release): enable trusted publishing', null],
+    ['docs(release): explain trusted publishing', null],
     ['fix(cache): preserve output permissions', 'patch'],
     ['feat(cache): support another output form', 'minor'],
     ['feat(cache)!: change the wire contract\n\nBREAKING CHANGE: require a newer protocol', 'minor'],

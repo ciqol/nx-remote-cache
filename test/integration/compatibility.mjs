@@ -63,6 +63,7 @@ const createWorkspace = async (name) => {
             build: {
               executor: 'nx:run-commands',
               options: { command: 'node build.js' },
+              inputs: ['{projectRoot}/build.js'],
               outputs: ['{workspaceRoot}/dist'],
             },
           },
@@ -139,6 +140,22 @@ try {
   const restored = await readFile(join(second, 'dist', 'result.txt'), 'utf8');
   if (restored !== 'compatibility result\n') {
     throw new Error('cached output was not restored correctly');
+  }
+
+  if (nxVersion === '19.8.14') {
+    const args = ['exec', 'nx', 'run', 'app:build', '--output-style=static'];
+    const missingServer = { NX_SELF_HOSTED_REMOTE_CACHE_SERVER: '', EXECUTION_MARKER: executionMarker };
+    const localEnv = { ...missingServer, CI: 'false' };
+    const local = await command(second, args, localEnv);
+    assert.match(local.stdout + local.stderr, /Continuing with the local cache/u);
+    const beforeRepeat = await readFile(executionMarker, 'utf8');
+    await command(second, args, localEnv);
+    assert.equal(await readFile(executionMarker, 'utf8'), beforeRepeat, 'local cache should still work');
+    await assert.rejects(command(second, args, { ...missingServer, CI: 'true' }), (cause) => {
+      assert.match(cause.stdout + cause.stderr, /Set NX_SELF_HOSTED_REMOTE_CACHE_SERVER/u);
+
+      return true;
+    });
   }
 
   const requestsBeforeSkip = requests.length;

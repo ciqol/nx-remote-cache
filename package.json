@@ -13,8 +13,7 @@
     "nx": ">=15.0.0"
   },
   "dependencies": {
-    "semver": "^7.7.2",
-    "tar-stream": "3.3.0"
+    "semver": "^7.7.2"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -37,7 +36,7 @@
   },
   "packageManager": "pnpm@10.33.0",
   "scripts": {
-    "build": "pnpm clean && tsc -p tsconfig.build.json",
+    "build": "pnpm clean && tsc -p tsconfig.build.json && node tools/package.mjs",
     "clean": "rm -rf -- dist release",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -80,16 +79,7 @@
     "./generators.json": "./generators.json",
     "./package.json": "./package.json"
   },
-  "files": [
-    "dist",
-    "generators.json",
-    "generators/init/schema.json",
-    "SECURITY.md",
-    "llms.txt",
-    "docs/security.md",
-    "docs/troubleshooting.md"
-  ],
   "publishConfig": {
-    "access": "public"
+    "directory": "dist"
   }
 }

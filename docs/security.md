@@ -18,12 +18,13 @@ The adapter rejects:
 - entry paths or hard-link sources that traverse an archive symlink, and cyclic or excessive symlink chains;
 - hard links whose target is unsafe or is not an extracted regular file;
 - missing, oversized, truncated, or structurally invalid metadata;
-- invalid tar checksums, truncated records, or missing end markers;
+- invalid tar checksums, truncated records, nonzero entry padding, or missing end markers;
+- more than 100,000 entries including metadata, names or link targets over 4,096 UTF-8 bytes each, or more than 32 MiB of names and targets combined;
 - compressed or expanded artifacts above configured limits, counting all decompressed tar bytes including headers and padding.
 
 Extraction occurs under a cache-local temporary directory. Extracted directories retain owner read/write/traversal access so remote permission bits cannot block staged writes or cleanup. File execute bits are preserved without setuid/setgid bits. Only a completely validated entry is renamed into place, after which the legacy commit marker is written atomically. Remote machine identifiers and commit markers are never trusted or extracted.
 
-The maintained `tar` dependency owns header parsing, checksums, extended records and archive generation. The adapter accepts only regular files, directories and validated links, and owns the Nx layout/metadata translation and the checks above. It does not implement its own tar codec.
+The adapter streams gzip through Node’s zlib and implements tar framing for Nx cache archives. Its reader validates header checksums, bounds extended records, and requires two complete zero end blocks. Its writer emits USTAR entries and local PAX records for paths, link targets and numeric fields that need them.
 
 ## Transport
 

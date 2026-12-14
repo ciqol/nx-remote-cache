@@ -6,6 +6,7 @@ import { logger, readJson, updateJson } from 'nx/src/devkit-exports';
 import type { GeneratorCallback, Tree } from 'nx/src/devkit-exports';
 import { combineOptionsForGenerator } from 'nx/src/utils/params';
 import { gte, valid } from 'semver';
+import { isCI } from '../../config';
 import { ConfigurationError } from '../../errors';
 import { assertSupportedNx } from '../../nx-compat';
 import type { WorkspaceNxJson } from '../../types';
@@ -44,7 +45,6 @@ export async function initGenerator(tree: Tree, options: InitGeneratorOptions = 
         `Nx '${version}' removed custom task runners and the legacy cache. Rerun configure without --action=configure to remove nx-remote-cache and use native HTTP caching.`,
       );
     }
-    logger.info(`Nx '${version}' no longer supports this adapter's custom task runner or the legacy cache. Removing the package and any adapter settings.`);
     debug('removing the adapter for native caching');
 
     return removeAdapter(tree, { version, skipInstall: options.skipInstall });
@@ -110,8 +110,7 @@ export async function initGenerator(tree: Tree, options: InitGeneratorOptions = 
 }
 
 const chooseAction = async (version: string): Promise<'configure' | 'remove'> => {
-  const isCI = Boolean(env.CI && !['0', 'false'].includes(env.CI));
-  const interactive = env.NX_INTERACTIVE !== 'false' && !isCI && stdin.isTTY && stdout.isTTY;
+  const interactive = env.NX_INTERACTIVE !== 'false' && !isCI() && stdin.isTTY && stdout.isTTY;
   if (!interactive) {
     throw new ConfigurationError(
       `Nx '${version}' includes native HTTP caching. Choose --action=remove to remove nx-remote-cache and use native caching, or --action=configure to keep the adapter with useLegacyCache: true.`,
@@ -128,16 +127,16 @@ const chooseAction = async (version: string): Promise<'configure' | 'remove'> =>
         action: {
           type: 'string',
           'x-prompt': {
-            message: `Nx '${version}' supports native HTTP caching. How should remote caching be configured?`,
+            message: `Nx ${version} supports native caching. Which would you prefer?`,
             type: 'list',
             items: [
               {
                 value: 'remove',
-                label: 'Use native HTTP caching and remove nx-remote-cache (recommended)',
+                label: 'Use native Nx caching and remove nx-remote-cache (recommended)',
               },
               {
                 value: 'configure',
-                label: 'Keep nx-remote-cache with useLegacyCache: true (supported until Nx 21)',
+                label: 'Keep nx-remote-cache',
               },
             ],
           },

@@ -15,6 +15,10 @@ type ResolveIntegerOptions = {
   readonly maximum: number;
 };
 
+export function isCI(): boolean {
+  return Boolean(env.CI && !['0', 'false'].includes(env.CI));
+}
+
 export function resolveConfig(options: RunnerOptions, environment: NodeJS.ProcessEnv = env): ResolvedConfig {
   const rawServer = options.server ?? environment.NX_SELF_HOSTED_REMOTE_CACHE_SERVER;
   if (typeof rawServer !== 'string' || rawServer.trim() === '') {
