@@ -30,7 +30,7 @@ Formatting runs directly through `pnpm format` (`prettier --write .`) and `pnpm 
 
 Use `pnpm test` for a quick local run. CI runs the same suite once with `pnpm test:coverage` in `verify`. Vitest requires at least 90% of lines, statements and functions and 85% of branches across the source tree. Add tests for missed behavior when coverage drops.
 
-Open `coverage/index.html` locally to see uncovered branches. The GitHub Actions run summary shows the totals. Download the separate `vitest-coverage` artifact within seven days for the HTML report, JSON summary and Cobertura XML. A missed threshold fails verification and still produces reports.
+Open `coverage/index.html` locally to see uncovered branches. In CI, the `Test with coverage` step logs the totals. Download the separate `vitest-coverage` artifact within seven days for the HTML report, JSON summary and Cobertura XML. A missed threshold fails verification and still produces reports.
 
 Coverage includes unimported source files and excludes test files. The two-line CommonJS entry point `src/index.cts` uses an export assignment that the V8 provider cannot parse. The clean-consumer `pack:check` tests the compiled entry point with both loaders. The separate release tooling and packaged Nx compatibility suites do not contribute to the percentages.
 

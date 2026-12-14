@@ -63,22 +63,6 @@ jobs:
         id: coverage
         run: pnpm test:coverage
 
-      - name: 'Summarize test coverage'
-        if: ${{ !cancelled() && steps.coverage.outcome != 'skipped' }}
-        run: |
-          test -s coverage/index.html
-          test -s coverage/cobertura-coverage.xml
-          node <<'NODE' >> "$GITHUB_STEP_SUMMARY"
-          const { total } = require('./coverage/coverage-summary.json');
-          console.log('## Vitest coverage\n');
-          console.log('| Metric | Covered | Total | Coverage |');
-          console.log('| --- | ---: | ---: | ---: |');
-          for (const metric of ['Lines', 'Statements', 'Functions', 'Branches']) {
-            const { covered, total: count, pct } = total[metric.toLowerCase()];
-            console.log(`| ${metric} | ${covered} | ${count} | ${pct}% |`);
-          }
-          NODE
-
       - name: 'Upload coverage reports'
         if: ${{ !cancelled() && steps.coverage.outcome != 'skipped' }}
         uses: actions/upload-artifact@v7.0.2
