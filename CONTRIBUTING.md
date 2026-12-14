@@ -80,7 +80,7 @@ gh workflow run ci.yml --ref main -f full_compatibility=true
 
 With releases enabled, a push to `main` must pass both audits, the build and package checks, and all 27 compatibility cases. Only the release job can request an npm publishing identity through GitHub OIDC. The built-in GitHub job token handles tags, GitHub releases and notifications. No stored npm credential is required.
 
-The root and `dist/` manifests stay private. CI checks the candidate checksum and extracts the tested archive into `release/`. Only that copy loses its private marker. The pinned semantic-release plugins update the version, publish with provenance and create release notes. Package lifecycle scripts stay disabled.
+The root manifest and packed candidate stay private. On a clean runner, the release job verifies the checksum, extracts the tested archive into `dist/` and removes the private marker only from that copy. The pinned semantic-release plugins update the version, publish with provenance and create release notes. Package lifecycle scripts stay disabled.
 
 Use Conventional Commits. Fixes increment the patch version and features increment the minor version. Breaking changes increment the minor version while the project is on 0.x. CI and documentation changes alone do not trigger a new version. Run `pnpm test:tooling` to check these rules locally.
 

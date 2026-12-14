@@ -37,7 +37,7 @@
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "build": "pnpm clean && tsc -p tsconfig.build.json && node tools/package.mjs",
-    "clean": "rm -rf -- dist release",
+    "clean": "rm -rf -- dist",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings=0",
@@ -78,8 +78,5 @@
     },
     "./generators.json": "./generators.json",
     "./package.json": "./package.json"
-  },
-  "publishConfig": {
-    "directory": "dist"
   }
 }

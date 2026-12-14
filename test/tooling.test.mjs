@@ -15,7 +15,7 @@ test('semantic-release loads standard plugins and analyzes pre-1.0 commits witho
     logger,
   });
   assert.deepEqual(options.branches, ['main']);
-  assert.ok(options.plugins.some((p) => Array.isArray(p) && p[0] === '@semantic-release/npm' && p[1].pkgRoot === 'release'));
+  assert.ok(options.plugins.some((p) => Array.isArray(p) && p[0] === '@semantic-release/npm' && p[1].pkgRoot === 'dist'));
   assert.ok(options.plugins.includes('@semantic-release/github'));
   assert.equal(typeof plugins.publish, 'function');
   const { analyzeCommits } = await import(pathToFileURL(requireRelease.resolve('@semantic-release/commit-analyzer')).href);

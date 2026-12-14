@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 
 // Local subset of ciqol/code-standards until its shared packages can be installed.
 export default defineConfig([
-  globalIgnores(['coverage/', 'dist/', 'release/', '**/node_modules/']),
+  globalIgnores(['coverage/', 'dist/', '**/node_modules/']),
   {
     files: ['**/*.{js,cjs,mjs,ts,cts,mts}'],
     extends: [js.configs.recommended],

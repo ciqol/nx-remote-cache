@@ -147,18 +147,18 @@ jobs:
           (cd candidate && sha256sum --check SHA256SUMS)
           set -- candidate/*.tgz
           test "$#" -eq 1 && test -f "$1" || exit 1
-          mkdir release
-          tar -xzf "$1" -C release --strip-components=1
+          mkdir dist
+          tar -xzf "$1" -C dist --strip-components=1
           node <<'NODE'
           const assert = require('node:assert/strict');
           const root = require('./package.json');
-          const candidate = require('./release/package.json');
+          const candidate = require('./dist/package.json');
           assert.equal(root.private, true);
           assert.equal(candidate.private, true);
           assert.equal(candidate.name, 'nx-remote-cache');
           assert.equal(candidate.version, root.version);
           NODE
-          npm pkg delete private --prefix release
+          npm pkg delete private --prefix dist
 
       - name: 'Release with npm trusted publishing'
         env:

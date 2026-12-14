@@ -124,4 +124,4 @@ The repository manifest is the source of package metadata. After TypeScript comp
 
 CI packs from `dist/` and shares the exact candidate bytes with all consumer jobs. Tests check the file list, clean-consumer loading, declaration resolution and real Nx CLI behavior.
 
-The release job in `ci.yml` runs only on release-enabled pushes to `main` after all compatibility checks pass. It verifies the published `v0.1.0` baseline, extracts the tested package into `release/` and uses semantic-release with npm trusted publishing and provenance. See [the contributor guide](../CONTRIBUTING.md#releases) for setup and recovery.
+The release job in `ci.yml` runs only on release-enabled pushes to `main` after all compatibility checks pass. It verifies the published `v0.1.0` baseline, extracts the tested package into `dist/` on a clean runner and uses semantic-release with npm trusted publishing and provenance. See [the contributor guide](../CONTRIBUTING.md#releases) for setup and recovery.
