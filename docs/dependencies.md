@@ -41,7 +41,7 @@ The repository and candidate manifests remain private. Only the release job requ
 
 ## GitHub Actions intake
 
-Existing checkout/setup actions remain pinned. Two official artifact actions are added so verification builds once and every consumer tests the same bytes. Alternatives considered were rebuilding in each job (the prior redundant cost), one long serial job (less failure isolation), and external artifact storage (unnecessary credentials/service). Official same-run artifacts fit the existing GitHub workflow and require no new service account.
+Official GitHub actions use exact semantic version tags. The table records the commits those tags resolved to at review time. The artifact actions let CI build once and test the same bytes in every consumer. Alternatives considered were rebuilding in each job (the prior redundant cost), one long serial job (less failure isolation), and external artifact storage (unnecessary credentials/service). Official same-run artifacts fit the existing GitHub workflow and require no new service account.
 
 | Action                                                                                        | Release | Reviewed commit                            |
 | --------------------------------------------------------------------------------------------- | ------- | ------------------------------------------ |
@@ -50,9 +50,9 @@ Existing checkout/setup actions remain pinned. Two official artifact actions are
 | [actions/upload-artifact](https://github.com/actions/upload-artifact/releases/tag/v7.0.2)     | 7.0.2   | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | [actions/download-artifact](https://github.com/actions/download-artifact/releases/tag/v8.0.2) | 8.0.2   | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 
-The new pins were checked against their official release refs. Both projects use MIT and are maintained by GitHub. At review, upload had 4,259 stars, 1,108 forks, and at least 45 contributors; download had 1,931 stars, 755 forks, and at least 35 contributors. Both pinned releases were published October 7, 2026. These figures support maintenance/adoption review, not a security guarantee.
+GitHub maintains both artifact actions under the MIT license. At review, upload had 4,259 stars, 1,108 forks, and at least 45 contributors; download had 1,931 stars, 755 forks, and at least 35 contributors. Both artifact releases were published October 7, 2026. These figures support maintenance/adoption review, not a security guarantee.
 
-Artifacts contain only the candidate tarball and SHA-256 manifest, exclude hidden files, and expire after seven days. Downloads select a fixed name from the current run and reject digest mismatches; consumers also verify the SHA-256 manifest. No cross-repository token or arbitrary artifact URL is accepted. Checkout never persists credentials. Verification has read-only repository permissions, timeouts, frozen installs, and no publication credentials. Maintainer titan-ron owns the integration; Dependabot monitors action pins weekly. If these actions become unsuitable, the exit path is to run packaged consumers sequentially in the verification job without external storage.
+Artifacts contain only the candidate tarball and SHA-256 manifest, exclude hidden files, and expire after seven days. Downloads select a fixed name from the current run and reject digest mismatches; consumers also verify the SHA-256 manifest. No cross-repository token or arbitrary artifact URL is accepted. Checkout never persists credentials. Verification has read-only repository permissions, timeouts, frozen installs, and no publication credentials. Maintainer titan-ron owns the integration; Dependabot monitors action versions weekly. If these actions become unsuitable, the exit path is to run packaged consumers sequentially in the verification job without external storage.
 
 Workflows install the existing pinned pnpm through npm with lifecycle scripts disabled; no third-party setup action or repository-permission change is required.
 
