@@ -6,6 +6,6 @@
     "node": ">=24.10.0"
   },
   "devDependencies": {
-    "semantic-release": "25.0.9"
+    "semantic-release": "26.0.2"
   }
 }
