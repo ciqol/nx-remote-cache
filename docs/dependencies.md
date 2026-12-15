@@ -55,12 +55,15 @@ Both workflows reference exact release tags. [actions.lock](../.github/workflows
 
 The artifact actions let CI build once and test the same bytes in every consumer. Alternatives considered were rebuilding in each job (the prior redundant cost), one long serial job (less failure isolation), and external artifact storage (unnecessary credentials/service). Official same-run artifacts fit the existing GitHub workflow and require no new service account.
 
-| Action                                                                                        | Release | Reviewed commit                            |
-| --------------------------------------------------------------------------------------------- | ------- | ------------------------------------------ |
-| [actions/checkout](https://github.com/actions/checkout/releases/tag/v6.1.0)                   | 6.1.0   | `d23441a48e516b6c34aea4fa41551a30e30af803` |
-| [actions/setup-node](https://github.com/actions/setup-node/releases/tag/v6.5.0)               | 6.5.0   | `249970729cb0ef3589644e2896645e5dc5ba9c38` |
-| [actions/upload-artifact](https://github.com/actions/upload-artifact/releases/tag/v7.0.2)     | 7.0.2   | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
-| [actions/download-artifact](https://github.com/actions/download-artifact/releases/tag/v8.0.2) | 8.0.2   | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| Action                                                                                                      | Release | Reviewed commit                            |
+| ----------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------ |
+| [actions/checkout](https://github.com/actions/checkout/releases/tag/v6.1.0)                                 | 6.1.0   | `d23441a48e516b6c34aea4fa41551a30e30af803` |
+| [actions/dependency-review-action](https://github.com/actions/dependency-review-action/releases/tag/v5.0.1) | 5.0.1   | `bbc44d14a204704ccc493733616cd1e93a0321ec` |
+| [actions/setup-node](https://github.com/actions/setup-node/releases/tag/v6.5.0)                             | 6.5.0   | `249970729cb0ef3589644e2896645e5dc5ba9c38` |
+| [actions/upload-artifact](https://github.com/actions/upload-artifact/releases/tag/v7.0.2)                   | 7.0.2   | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| [actions/download-artifact](https://github.com/actions/download-artifact/releases/tag/v8.0.2)               | 8.0.2   | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+
+On December 15, 2026, titan-ron approved GitHub's MIT-licensed dependency review action. GitHub published v5.0.1 on November 17, 2026. The reviewed commit has a verified signature. The project had 942 stars, 197 forks and 61 contributors at review. Its [action manifest](https://github.com/actions/dependency-review-action/blob/bbc44d14a204704ccc493733616cd1e93a0321ec/action.yml) runs the bundled `dist/index.js` on Node 24 without a package install. The action compares dependency graph changes using `contents: read`. It covers pull request changes across supported manifests while both pnpm audits check the full maintained dependency trees. To retire it, remove the review step and regenerate the Actions lockfile.
 
 GitHub maintains both artifact actions under the MIT license. At review, upload had 4,259 stars, 1,108 forks, and at least 45 contributors; download had 1,931 stars, 755 forks, and at least 35 contributors. Both artifact releases were published October 7, 2026. These figures support maintenance/adoption review, not a security guarantee.
 
