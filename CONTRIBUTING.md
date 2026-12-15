@@ -92,6 +92,8 @@ With releases enabled, a push to `main` must pass both audits, the build and pac
 
 The root and `dist/` manifests stay private. CI checks the candidate checksum and extracts the tested archive into `release/`. Only that copy loses its private marker. The pinned semantic-release plugins update the version, publish with provenance and create release notes. Package lifecycle scripts stay disabled.
 
+GitHub uses the PR title as the default squash commit title. Dependabot uses `fix(deps)` for runtime updates, `chore(deps-dev)` for development dependencies and release tools, and `ci(actions)` for GitHub Actions. Before merging, check the effect on the published package. Use `chore(deps)` for a lockfile-only update that leaves the package unchanged. Use `fix` when a tooling change fixes the shipped package.
+
 Use Conventional Commits. Fixes increment the patch version and features increment the minor version. Breaking changes increment the minor version while the project is on 0.x. CI and documentation changes alone do not trigger a new version. Run `pnpm test:tooling` to check these rules locally.
 
 If a release stops after creating a tag or publishing to npm, compare the tag, npm integrity and workflow logs before retrying. Recover any missing release metadata separately. Never overwrite a published version.

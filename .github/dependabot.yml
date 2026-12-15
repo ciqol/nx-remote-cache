@@ -2,16 +2,47 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    commit-message:
+      prefix: fix
+      prefix-development: chore
+      include: scope
+    schedule:
+      interval: weekly
+    # Keep published ranges when the new resolution already satisfies them.
+    versioning-strategy: increase-if-necessary
+    groups:
+      # The V8 provider and test runner must move together, including on majors.
+      vitest:
+        patterns:
+          - 'vitest'
+          - '@vitest/coverage-v8'
+      development-dependencies:
+        dependency-type: development
+        # Review Nx separately because its overrides are version-specific.
+        exclude-patterns:
+          - 'nx'
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: npm
+    directory: /tools/release
+    commit-message:
+      prefix: chore
+      include: scope
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    commit-message:
+      prefix: ci(actions)
     schedule:
       interval: weekly
     groups:
-      development-dependencies:
-        dependency-type: development
-  - package-ecosystem: npm
-    directory: /tools/release
-    schedule:
-      interval: weekly
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
+      workflow-actions:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
