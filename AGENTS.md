@@ -12,7 +12,7 @@ This repository contains nx-remote-cache, a small HTTP cache compatibility adapt
 
 ## Changes and verification
 
-Use the pinned Node version from .nvmrc and the packageManager pin. Install root and tools/release with --frozen-lockfile --ignore-scripts. Run pnpm format:check, pnpm lint, pnpm typecheck, pnpm test, pnpm test:tooling, pnpm build and pnpm pack:check. Use pnpm audit --audit-level low for both maintained dependency trees. CONTRIBUTING.md describes packaged compatibility tests.
+Use the pinned Node version from .nvmrc and the packageManager pin. Install dependencies at the root with --frozen-lockfile --ignore-scripts. Run pnpm format:check, pnpm lint, pnpm typecheck, pnpm test, pnpm test:tooling, pnpm build and pnpm pack:check. Use pnpm audit --audit-level low for the full dependency tree. CONTRIBUTING.md describes packaged compatibility tests.
 
 Import Node built-ins with node: specifiers and named imports from node:process. Static configuration uses JSON; executable configuration uses ESM. Follow the local Prettier/ESLint subset of ciqol/code-standards documented in CONTRIBUTING.md; do not install the shared packages yet. Prettier uses 160 columns. Preserve the source-only type-aware lint gate and separate compiler check. Use node:util debuglog('nx-remote-cache') for optional diagnostics. Never log configuration objects, credentials, authorization headers, artifact contents or server response bodies. Add meaningful regression coverage for observable behavior and unsafe input.
 
