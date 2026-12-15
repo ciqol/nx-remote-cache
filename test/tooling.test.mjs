@@ -21,6 +21,11 @@ test('semantic-release loads standard plugins and analyzes pre-1.0 commits witho
   const { analyzeCommits } = await import(pathToFileURL(requireRelease.resolve('@semantic-release/commit-analyzer')).href);
   const [, analyzerOptions] = options.plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === '@semantic-release/commit-analyzer');
   for (const [message, expected] of [
+    ['fix(deps): bump semver from 7.8.5 to 7.8.6 (#11)', 'patch'],
+    ['chore(deps): refresh the lockfile', null],
+    ['chore(deps-dev): bump the development-dependencies group with 5 updates', null],
+    ['chore(deps-dev): bump semantic-release in /tools/release', null],
+    ['ci(actions): bump actions/checkout from 6.1.0 to 7.0.1 (#7)', null],
     ['ci(release): enable trusted publishing', null],
     ['docs(release): explain trusted publishing', null],
     ['fix(cache): preserve output permissions', 'patch'],

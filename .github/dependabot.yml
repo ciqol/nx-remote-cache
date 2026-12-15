@@ -2,6 +2,10 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    commit-message:
+      prefix: fix
+      prefix-development: chore
+      include: scope
     schedule:
       interval: weekly
     # Keep published ranges when the new resolution already satisfies them.
@@ -23,11 +27,16 @@ updates:
 
   - package-ecosystem: npm
     directory: /tools/release
+    commit-message:
+      prefix: chore
+      include: scope
     schedule:
       interval: weekly
 
   - package-ecosystem: github-actions
     directory: /
+    commit-message:
+      prefix: ci(actions)
     schedule:
       interval: weekly
     groups:
