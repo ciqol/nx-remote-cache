@@ -40,7 +40,17 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Keep official actions together across all release levels.
+      official-actions:
+        patterns:
+          - 'actions/*'
+      official-actions-security:
+        applies-to: security-updates
+        patterns:
+          - 'actions/*'
       workflow-actions:
+        exclude-patterns:
+          - 'actions/*'
         patterns:
           - '*'
         update-types:
