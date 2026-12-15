@@ -24,6 +24,8 @@ Add regression coverage for behavior changes. Protocol or archive changes must b
 
 Use named imports from `node:process` and `node:` built-ins. Optional diagnostics use `node:util`'s `debuglog('nx-remote-cache')`; never log URLs, credentials, headers, response bodies or artifact contents. [AGENTS.md](AGENTS.md) maps the code and checks for coding agents; [llms.txt](llms.txt) describes deterministic consumer setup.
 
+On pull requests, `verify` uses GitHub's dependency graph to check new and changed dependencies. A newly introduced vulnerability of low severity or higher fails the job. The two `pnpm audit` commands above still check the full dependency trees. GitHub runs CodeQL separately for JavaScript, TypeScript and GitHub Actions.
+
 Formatting runs directly through `pnpm format` (`prettier --write .`) and `pnpm format:check` (`prettier --check .`). CI's `verify` job requires `format:check`, `lint` and `typecheck` before building the candidate. Pull requests, default-branch pushes and manual CI run those checks; approved releases reuse the same CI workflow. No pre-commit hook or hook installer is configured. Run `pnpm format` locally or use an editor's Prettier integration before committing; CI remains the shared gate.
 
 ## Test coverage

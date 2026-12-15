@@ -29,6 +29,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: 'Review dependency changes'
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/dependency-review-action@v5.0.1
+        with:
+          fail-on-severity: 'low'
+
       - name: 'Setup Node.js'
         uses: actions/setup-node@v6.5.0
         with:
