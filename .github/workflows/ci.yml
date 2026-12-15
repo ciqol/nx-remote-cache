@@ -25,7 +25,7 @@ jobs:
       contents: read
     steps:
       - name: 'Checkout'
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
@@ -129,7 +129,7 @@ jobs:
       id-token: write # Exchange the job identity for npm publishing.
     steps:
       - name: 'Checkout'
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
