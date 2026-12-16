@@ -57,6 +57,7 @@ The artifact actions let CI build once and test the same bytes in every consumer
 
 | Action                                                                                                      | Release | Reviewed commit                            |
 | ----------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------ |
+| [actions/cache](https://github.com/actions/cache/releases/tag/v6.1.0)                                       | 6.1.0   | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
 | [actions/checkout](https://github.com/actions/checkout/releases/tag/v7.0.1)                                 | 7.0.1   | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | [actions/dependency-review-action](https://github.com/actions/dependency-review-action/releases/tag/v5.0.1) | 5.0.1   | `bbc44d14a204704ccc493733616cd1e93a0321ec` |
 | [actions/setup-node](https://github.com/actions/setup-node/releases/tag/v7.2.0)                             | 7.2.0   | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` |
@@ -69,7 +70,7 @@ GitHub maintains both artifact actions under the MIT license. At review, upload 
 
 The candidate artifact contains only the tarball and SHA-256 manifest. The separate coverage artifact contains test reports. Both exclude hidden files and use the repository’s default retention period. Downloads select a fixed name from the current run and reject digest mismatches; consumers also verify the SHA-256 manifest. No cross-repository token or arbitrary artifact URL is accepted. Checkout never persists credentials. Verification has read-only repository permissions, timeouts, frozen installs, and no publication credentials. Maintainer titan-ron owns the integration; Dependabot monitors action versions weekly. If these actions become unsuitable, the exit path is to run packaged consumers sequentially in the verification job without external storage.
 
-CI installs the pinned pnpm through npm with lifecycle scripts disabled. Only `verify` caches the pnpm store. The release job installs from the frozen root lockfile without restoring a cache.
+CI installs the pinned pnpm through npm with lifecycle scripts disabled. Only `verify` caches `node_modules`. The key includes the runner OS and architecture plus a hash of `.nvmrc`, `package.json` and `pnpm-lock.yaml`. This covers the Node and pnpm versions, dependency declarations, overrides and resolved versions. Only an exact hit skips the frozen install. The release job always installs from the frozen root lockfile on its own runner.
 
 ## Standard lint configuration update
 
