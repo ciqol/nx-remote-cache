@@ -4,7 +4,7 @@ Keep changes focused on compatibility, correctness, security, documentation and 
 
 ## Development
 
-Use Node.js 24.22.3 from `.nvmrc` and the `packageManager` pin. Development tooling does not change the adapter's Node 18 minimum.
+Use Node.js 26.13.1 from `.nvmrc` and the `packageManager` pin. Development tooling does not change the adapter's Node 18 minimum.
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
@@ -64,7 +64,7 @@ NX_CACHE_TEST_ARCHIVE=/tmp/nx-remote-cache-0.1.0.tgz \
 
 `NX_CACHE_TEST_SUITE` selects `historical`, `native`, `node18`, `node20` or `lts`. `NX_CACHE_TEST_PROFILE=full` enables additional Nx 20 minors and upgrade/boundary cases; the default is `routine`. Run each suite with its documented Node version, using the same archive. `historical` and `native` use Node 22.23.5; `node18` uses 18.20.8; `node20` uses 20.20.2; `lts` runs on both 24.22.3 and 26.13.1. The test runner provides named cases, timeouts and failure reporting; each case calls a real Nx CLI in an independent temporary workspace.
 
-In `ci.yml`, `verify` sets up Node 24 and the pinned pnpm version, then restores `node_modules`. An exact cache hit skips the root install. The audit, tests and build run on both hits and misses.
+In `ci.yml`, `verify` sets up Node 26 and the pinned pnpm version, then restores `node_modules`. An exact cache hit skips the root install. The audit, tests and build run on both hits and misses.
 
 All six consumer jobs download the same archive named by `CANDIDATE_ARTIFACT`. Both the archive and coverage report use the repository’s default retention period. Branch protection requires `verify` and each of the six compatibility jobs directly. When changing a suite or Node version, coordinate the required check names with the maintainer before merging. Consumer jobs do not install development tools or rebuild. Cases share a pnpm download store within a runner. Routine checks cover all six historical runner majors, native interoperability, configuration, cleanup on Nx 21/current/LTS, the Node 18 minimum and Node 20 compatibility. The `lts` jobs verify current and LTS Nx cleanup on current Node LTS lines. This avoids multiplying every historical Nx version by every Node version.
 
