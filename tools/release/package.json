@@ -3,9 +3,9 @@
   "private": true,
   "packageManager": "pnpm@10.33.0",
   "engines": {
-    "node": ">=24.10.0"
+    "node": ">=26.13.0"
   },
   "devDependencies": {
-    "semantic-release": "25.0.9"
+    "semantic-release": "26.0.2"
   }
 }

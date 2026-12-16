@@ -13,7 +13,7 @@
 
 The minimum runtime is Node.js 18. Nx 15.7 added Node 18 support, and the selected Nx 15.9.7 representative is later than that change. Node.js 18 is end-of-life but remains the minimum only for old-workspace compatibility; CI should also exercise a current Node LTS.
 
-Development tooling runs once on Node.js 24.22.3 with Nx 23.3.0 and Vitest 5. The runner and generator use the consumer's installed Nx. Historical runner cases use Node 22.23.5, with separate Node 18.20.8 consumers for Nx 15.9.7/20.8.4 and Node 20.20.2 for Nx 20.8.4. These older Node lines are end-of-life fixtures, not recommended development runtimes.
+Development tooling runs once on Node.js 26.13.1 with Nx 23.3.0 and Vitest 5. The runner and generator use the consumer's installed Nx. Historical runner cases use Node 22.23.5, with separate Node 18.20.8 consumers for Nx 15.9.7/20.8.4 and Node 20.20.2 for Nx 20.8.4. These older Node lines are end-of-life fixtures, not recommended development runtimes.
 
 As reviewed November 14, 2026, [Nx 22/23 are LTS and Nx 24 is current](https://nx.dev/docs/reference/releases); [Node 22/24/26 are LTS](https://nodejs.org/en/about/previous-releases). Cleanup tests use Nx 22.7.12, 23.3.2 and 24.0.6 on Node 22.23.5, 24.22.3 and 26.13.1. Nx 21 remains an API-removal boundary case on Node 22. The adapter does not restore removed runner APIs on modern Nx: those combinations exercise generator removal and then native caching.
 
