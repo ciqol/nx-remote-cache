@@ -13,9 +13,9 @@
 
 The minimum runtime is Node.js 18. Nx 15.7 added Node 18 support, and the selected Nx 15.9.7 representative is later than that change. Node.js 18 is end-of-life but remains the minimum only for old-workspace compatibility; CI should also exercise a current Node LTS.
 
-Development tooling runs once on Node.js 26.13.1 with Nx 23.3.0 and Vitest 5. The runner and generator use the consumer's installed Nx. Historical runner cases use Node 22.23.5, with separate Node 18.20.8 consumers for Nx 15.9.7/20.8.4 and Node 20.20.2 for Nx 20.8.4. These older Node lines are end-of-life fixtures, not recommended development runtimes.
+Development tooling runs once on Node.js 26.13.1 with Nx 24.1.1 and Vitest 5. The runner and generator use the consumer's installed Nx. Historical runner cases use Node 22.23.5, with separate Node 18.20.8 consumers for Nx 15.9.7/20.8.4 and Node 20.20.2 for Nx 20.8.4. These older Node lines are end-of-life fixtures, not recommended development runtimes.
 
-As reviewed November 14, 2026, [Nx 22/23 are LTS and Nx 24 is current](https://nx.dev/docs/reference/releases); [Node 22/24/26 are LTS](https://nodejs.org/en/about/previous-releases). Cleanup tests use Nx 22.7.12, 23.3.2 and 24.0.6 on Node 22.23.5, 24.22.3 and 26.13.1. Nx 21 remains an API-removal boundary case on Node 22. The adapter does not restore removed runner APIs on modern Nx: those combinations exercise generator removal and then native caching.
+As reviewed November 14, 2026, [Nx 22/23 are LTS and Nx 24 is current](https://nx.dev/docs/reference/releases); [Node 22/24/26 are LTS](https://nodejs.org/en/about/previous-releases). Cleanup tests use Nx 22.7.12, 23.3.2 and 24.1.1 on Node 22.23.5, 24.22.3 and 26.13.1. Nx 21 remains an API-removal boundary case on Node 22. The adapter does not restore removed runner APIs on modern Nx: those combinations exercise generator removal and then native caching.
 
 The installed Nx version's [Node support table](https://nx.dev/docs/technologies/node/introduction#requirements) still applies. In particular, Nx 20 officially lists Node 18/20/22; testing modern Nx cleanup on Node 24/26 does not claim that the old runner is officially supported there. Updating development tools does not narrow the published peer range or raise the adapter's Node minimum.
 
@@ -37,7 +37,7 @@ The runner remains limited to Nx 15–20. The package peer range is `nx >=15` be
 
 The setup generator configures Nx 15–20.7 automatically. On Nx 20.8–20.x, it offers a choice between the adapter (with `useLegacyCache: true`) and native HTTP caching (with dependency/configuration removal). Non-interactive calls require `--action=configure` or `--action=remove`. The real terminal test exercises both choices, interactive `nx add`, and `--interactive=false` while attached to a terminal.
 
-Cleanup is exercised on Nx 20.8.0, 20.8.4, 21.0.0, 21.6.11, 22.7.12, 23.3.2 and 24.0.6. On Nx 21+, omitting the action removes the adapter; explicitly requesting configuration fails before edits. Tests verify dry runs, uninstall and lockfile updates, preservation of cacheable targets and environment files, and native HTTP upload/output restoration after removal. Existing workspace migration plans are left unchanged.
+Cleanup is exercised on Nx 20.8.0, 20.8.4, 21.0.0, 21.6.11, 22.7.12, 23.3.2 and 24.1.1. On Nx 21+, omitting the action removes the adapter; explicitly requesting configuration fails before edits. Tests verify dry runs, uninstall and lockfile updates, preservation of cacheable targets and environment files, and native HTTP upload/output restoration after removal. Existing workspace migration plans are left unchanged.
 
 ## Matrix size and runner
 
