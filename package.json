@@ -1,7 +1,7 @@
 {
   "name": "nx-remote-cache",
   "version": "0.1.0",
-  "description": "HTTP remote caching for Nx 15 through 20 with workspace setup and native cache cleanup",
+  "description": "Self-hosted HTTP remote caching for Nx 15–20.",
   "license": "MIT",
   "private": true,
   "main": "./dist/index.cjs",
@@ -64,7 +64,11 @@
   "homepage": "https://github.com/ciqol/nx-remote-cache#readme",
   "keywords": [
     "nx",
+    "nx-remote-cache",
+    "nx-cache",
     "remote-cache",
+    "self-hosted",
+    "build-cache",
     "monorepo",
     "cache"
   ],
