@@ -70,7 +70,7 @@
     "self-hosted",
     "build-cache",
     "monorepo",
-    "ci-cache"
+    "cache"
   ],
   "author": {
     "name": "titan-ron",
