@@ -110,7 +110,7 @@ export async function createNativeArchive(cacheDirectory: string, hash: string, 
   const output = await open(archivePath, 'wx', 0o600);
   try {
     await pipeline(
-      (options?: { signal: AbortSignal }) => writeTarArchive(entries(), options?.signal),
+      (options?: { signal?: AbortSignal }) => writeTarArchive(entries(), options?.signal),
       createGzip({ level: 6 }),
       sizeLimiter(maxArtifactSizeBytes, { message: 'The generated cache artifact exceeds maxArtifactSizeBytes.' }),
       output.createWriteStream(),
