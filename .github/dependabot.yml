@@ -25,14 +25,6 @@ updates:
           - minor
           - patch
 
-  - package-ecosystem: npm
-    directory: /tools/release
-    commit-message:
-      prefix: chore
-      include: scope
-    schedule:
-      interval: weekly
-
   - package-ecosystem: github-actions
     directory: /
     commit-message:
