@@ -8,14 +8,12 @@ Use Node.js 26.13.1 from `.nvmrc` and the `packageManager` pin. Development tool
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
-pnpm --dir tools/release install --frozen-lockfile --ignore-scripts
 pnpm format:check
 pnpm lint
 pnpm typecheck
 pnpm test:coverage
 pnpm test:tooling
 pnpm audit --audit-level low
-pnpm --dir tools/release audit --audit-level low
 pnpm build
 pnpm pack:check
 ```
@@ -24,7 +22,7 @@ Add regression coverage for behavior changes. Protocol or archive changes must b
 
 Use named imports from `node:process` and `node:` built-ins. Optional diagnostics use `node:util`'s `debuglog('nx-remote-cache')`; never log URLs, credentials, headers, response bodies or artifact contents. [AGENTS.md](AGENTS.md) maps the code and checks for coding agents; [llms.txt](llms.txt) describes deterministic consumer setup.
 
-On pull requests, `verify` uses GitHub's dependency graph to check new and changed dependencies. A newly introduced vulnerability of low severity or higher fails the job. The two `pnpm audit` commands above still check the full dependency trees. GitHub runs CodeQL separately for JavaScript, TypeScript and GitHub Actions.
+On pull requests, `verify` uses GitHub's dependency graph to check new and changed dependencies. A newly introduced vulnerability of low severity or higher fails the job. The root `pnpm audit` covers all dependencies, including release tooling. GitHub runs CodeQL separately for JavaScript, TypeScript and GitHub Actions.
 
 Formatting runs directly through `pnpm format` (`prettier --write .`) and `pnpm format:check` (`prettier --check .`). CI's `verify` job requires `format:check`, `lint` and `typecheck` before building the candidate. Pull requests, default-branch pushes and manual CI run those checks; approved releases reuse the same CI workflow. No pre-commit hook or hook installer is configured. Run `pnpm format` locally or use an editor's Prettier integration before committing; CI remains the shared gate.
 
@@ -32,7 +30,7 @@ Formatting runs directly through `pnpm format` (`prettier --write .`) and `pnpm 
 
 Use `pnpm test` for a quick local run. CI runs the same suite once with `pnpm test:coverage` in `verify`. Vitest requires at least 90% of lines, statements and functions and 85% of branches across the source tree. Add tests for missed behavior when coverage drops.
 
-Open `coverage/index.html` locally to see uncovered branches. In CI, the `Test with coverage` step logs the totals. Download the separate `vitest-coverage` artifact within seven days for the HTML report, JSON summary and Cobertura XML. A missed threshold fails verification and still produces reports.
+Open `coverage/index.html` locally to see uncovered branches. In CI, the `Test with coverage` step logs the totals. Download the separate `vitest-coverage` artifact for the HTML report, JSON summary and Cobertura XML. A missed threshold fails verification and still produces reports.
 
 Coverage includes unimported source files and excludes test files. The two-line CommonJS entry point `src/index.cts` uses an export assignment that the V8 provider cannot parse. The clean-consumer `pack:check` tests the compiled entry point with both loaders. The separate release tooling and packaged Nx compatibility suites do not contribute to the percentages.
 
@@ -66,7 +64,9 @@ NX_CACHE_TEST_ARCHIVE=/tmp/nx-remote-cache-0.1.0.tgz \
 
 `NX_CACHE_TEST_SUITE` selects `historical`, `native`, `node18`, `node20` or `lts`. `NX_CACHE_TEST_PROFILE=full` enables additional Nx 20 minors and upgrade/boundary cases; the default is `routine`. Run each suite with its documented Node version, using the same archive. `historical` and `native` use Node 22.23.5; `node18` uses 18.20.8; `node20` uses 20.20.2; `lts` runs on both 24.22.3 and 26.13.1. The test runner provides named cases, timeouts and failure reporting; each case calls a real Nx CLI in an independent temporary workspace.
 
-CI builds once on Node 26 and shares the archive across six consumer jobs. Branch protection requires `verify` and each of the six compatibility jobs directly. When changing a suite or Node version, coordinate the required check names with the maintainer before merging. Consumer jobs do not install development tools or rebuild. Cases share a pnpm download store within a runner. Routine checks cover all six historical runner majors, native interoperability, configuration, cleanup on Nx 21/current/LTS, the Node 18 minimum and Node 20 compatibility. The `lts` jobs verify current and LTS Nx cleanup on current Node LTS lines. This avoids multiplying every historical Nx version by every Node version.
+In `ci.yml`, `verify` sets up Node 26 and the pinned pnpm version, then restores `node_modules`. An exact cache hit skips the root install. The audit, tests and build run on both hits and misses.
+
+All six consumer jobs download the same archive named by `CANDIDATE_ARTIFACT`. Both the archive and coverage report use the repository’s default retention period. Branch protection requires `verify` and each of the six compatibility jobs directly. When changing a suite or Node version, coordinate the required check names with the maintainer before merging. Consumer jobs do not install development tools or rebuild. Cases share a pnpm download store within a runner. Routine checks cover all six historical runner majors, native interoperability, configuration, cleanup on Nx 21/current/LTS, the Node 18 minimum and Node 20 compatibility. The `lts` jobs verify current and LTS Nx cleanup on current Node LTS lines. This avoids multiplying every historical Nx version by every Node version.
 
 Routine CI has 21 consumer cases. Manual CI with `full_compatibility: true` and release-enabled pushes to `main` run 27 cases including the unchanged-configuration Nx 20.7-to-20.8 upgrade. Feature pushes do not duplicate PR runs. Historical Nx/Node fixtures can carry upstream advisories and are separate from the maintained-tooling audit.
 
@@ -88,9 +88,9 @@ Pull requests and manual runs only validate. To run the full matrix without publ
 gh workflow run ci.yml --ref main -f full_compatibility=true
 ```
 
-With releases enabled, a push to `main` must pass both audits, the build and package checks, and all 27 compatibility cases. Only the release job can request an npm publishing identity through GitHub OIDC. The built-in GitHub job token handles tags, GitHub releases and notifications. No stored npm credential is required.
+With releases enabled, a push to `main` must pass the dependency audit, the build and package checks, and all 27 compatibility cases. Only the release job can request an npm publishing identity through GitHub OIDC. The built-in GitHub job token handles tags, GitHub releases and notifications. No stored npm credential is required.
 
-The root and `dist/` manifests stay private. CI checks the candidate checksum and extracts the tested archive into `release/`. Only that copy loses its private marker. The pinned semantic-release plugins update the version, publish with provenance and create release notes. Package lifecycle scripts stay disabled.
+The release job installs the same frozen dependency tree on a fresh runner with caching and install scripts disabled. The root and `dist/` manifests stay private. CI checks the candidate checksum and extracts the tested archive into `release/`. Only that copy loses its private marker. The pinned semantic-release plugins update the version, publish with provenance and create release notes. Package lifecycle scripts stay disabled.
 
 GitHub uses the PR title as the default squash commit title. Dependabot uses `fix(deps)` for runtime updates, `chore(deps-dev)` for development dependencies and release tools, and `ci(actions)` for GitHub Actions. Before merging, check the effect on the published package. Use `chore(deps)` for a lockfile-only update that leaves the package unchanged. Use `fix` when a tooling change fixes the shipped package.
 
