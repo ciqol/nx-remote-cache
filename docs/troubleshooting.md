@@ -2,7 +2,7 @@
 
 ## Generator options
 
-`init` and its `configure` alias run the same generator. On Nx 18 and newer, `pnpm exec nx add nx-remote-cache` installs the package and invokes `init`; older workspaces should install with their package manager and run configure explicitly.
+Run `npx nx g nx-remote-cache:configure` to configure an installed adapter. On Nx 18–20, `npx nx add nx-remote-cache` installs the package and runs the same generator.
 
 The generator preserves existing runner options, named runners and target definitions. When no `cacheableOperations` list exists, it defaults to `build`, `test` and `lint`. Add other targets you want cached and check that their output declarations cover the generated files.
 
@@ -11,7 +11,7 @@ The generator preserves existing runner options, named runners and target defini
 - `--replaceRunner` explicitly replaces another runner or cache provider. Review its settings first.
 - If `nx.json` extends another configuration, configure the shared settings manually instead.
 
-Nx versions below 15 are rejected. On Nx 20.8–20.x, non-interactive setup requires `--action=configure` or `--action=remove`; otherwise it stops before edits. On Nx 21+, configure defaults to removal and rejects `--action=configure`. Explicit removal requires Nx 20.8 or newer.
+Nx versions below 15 are rejected. On Nx 20.8–20.x, interactive runs offer a choice between native caching and the adapter. Non-interactive runs keep the adapter. On Nx 21+, `configure` removes the adapter and transfers supported settings to native caching.
 
 ## Manual setup
 
@@ -78,7 +78,7 @@ Add `"useLegacyCache": true` at the top level of `nx.json`. Keep this setting wh
 
 ### Nx 19 or 20 has the database cache enabled
 
-The adapter uses Nx's filesystem-cache interface. Remove `enableDbCache: true` from `nx.json` and unset `NX_DB_CACHE=true` before running configure. Nx 20 also needs `useLegacyCache: true`; the generator adds it. On Nx 20.8+, `--action=remove` instead switches to native HTTP caching, which uses Nx's database cache.
+The adapter uses Nx's filesystem-cache interface. Remove `enableDbCache: true` from `nx.json` and unset `NX_DB_CACHE=true` before running configure. Nx 20 also needs `useLegacyCache: true`; the generator adds it.
 
 ### The remote cache is unavailable
 
@@ -102,9 +102,9 @@ Native interoperability is tested with successful tasks, whose exit code is zero
 
 Use `--skip-remote-cache` when the installed Nx release supports it, or set `NX_SKIP_REMOTE_CACHE=true` or `NX_DISABLE_REMOTE_CACHE=true`. Use `--skip-nx-cache` to disable both local and remote caching.
 
-### Nx 20.8 setup asks for an action in CI
+### Switching to native caching on Nx 20.8–20.x in CI
 
-This version supports both native HTTP caching and the adapter. Use `nx generate nx-remote-cache:configure --action=configure` to retain the adapter with the legacy cache, or `--action=remove` to use native caching and uninstall the adapter. The interactive generator offers the same choice. On Nx 21+, the generator removes the unsupported adapter by default.
+Run `npx nx g nx-remote-cache:configure` in an interactive terminal, choose native caching and commit the updated workspace files and lockfile. CI keeps using the same server and token.
 
 ### Upgrading to Nx 21
 

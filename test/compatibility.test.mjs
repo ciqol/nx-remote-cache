@@ -26,7 +26,7 @@ const suites = {
     ...['21.0.0', '22.7.12', '23.3.2', '24.0.6'].map((version) => ['configuration.mjs', version, 'automatic']),
     ...(profile === 'full'
       ? [
-          ['configuration.mjs', '20.8.0', 'explicit'],
+          ['configuration.mjs', '20.8.0', 'interactive'],
           ['configuration.mjs', '21.6.11', 'automatic'],
         ]
       : []),

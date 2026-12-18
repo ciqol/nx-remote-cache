@@ -108,7 +108,7 @@ Configuration is validated before any tree writes. Existing target definitions, 
 
 ## Version-aware setup and removal
 
-`init` and `configure` share one implementation. It reads the installed Nx version and configures the adapter below 20.8. For Nx 20.8–20.x, a conditional prompt uses Nx's schema prompt helper to offer native HTTP caching or the legacy adapter. `NX_INTERACTIVE=false`, CI, and non-terminal input prevent prompts; those calls must supply an action. No new prompt dependency is shipped.
+`init` and `configure` share one implementation. It reads the installed Nx version and configures the adapter below 20.8. For Nx 20.8–20.x, a conditional prompt uses Nx's schema prompt helper to offer native HTTP caching or the legacy adapter. `NX_INTERACTIVE=false`, CI, and non-terminal input skip the prompt and keep the adapter with `useLegacyCache: true`. No new prompt dependency is shipped.
 
 Nx 21+ no longer supports the runner, so the generator explains that boundary and removes the adapter by default. Runner compatibility is still enforced independently even though the package peer range permits newer Nx installations for cleanup.
 

@@ -19,11 +19,6 @@
       "hidden": true,
       "description": "Accepted for Nx 18 add compatibility. Dependency versions are always preserved."
     },
-    "action": {
-      "type": "string",
-      "enum": ["configure", "remove"],
-      "description": "On Nx 20.8 through 20.x, explicitly keep the adapter with the legacy cache or remove it for native HTTP caching. Interactive runs ask when omitted; Nx 21+ defaults to removal."
-    },
     "skipInstall": {
       "type": "boolean",
       "default": false,

@@ -7,7 +7,7 @@
 Install nx-remote-cache as a development dependency next to nx. Use the Nx generator; do not add the package to nx.json.plugins.
 
 - Nx 15 through 20.7: nx generate nx-remote-cache:configure
-- Nx 20.8 through 20.x: explicitly choose --action=configure or --action=remove in automation.
+- Nx 20.8 through 20.x: nx generate nx-remote-cache:configure keeps the adapter in automation. Interactive runs offer native caching.
 - Nx 21 and newer: nx generate nx-remote-cache:configure removes the adapter.
 - Preview edits with --dry-run. Use --skipInstall during cleanup only when the caller will reinstall dependencies.
 - Nx 20 requires useLegacyCache: true while retaining the adapter.

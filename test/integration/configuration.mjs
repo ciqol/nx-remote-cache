@@ -8,9 +8,9 @@ import { promisify } from 'node:util';
 import { createCacheServer, runPnpm, workspaceEnvironment } from './helpers.mjs';
 
 const execute = promisify(execFile);
-const [nxVersion, packageArgument, mode = 'explicit'] = argv.slice(2);
-if (!nxVersion || !packageArgument || !['explicit', 'automatic', 'interactive'].includes(mode)) {
-  throw new Error('usage: node configuration.mjs <nx-version> <package.tgz> [explicit|automatic|interactive]');
+const [nxVersion, packageArgument, mode = 'automatic'] = argv.slice(2);
+if (!nxVersion || !packageArgument || !['automatic', 'interactive'].includes(mode)) {
+  throw new Error('usage: node configuration.mjs <nx-version> <package.tgz> [automatic|interactive]');
 }
 const packageTarball = resolve(packageArgument);
 const root = await mkdtemp(join(tmpdir(), 'nx-cache-configuration-'));
@@ -164,26 +164,24 @@ try {
   manifest.devDependencies.nx = nxVersion;
   await writeFile(join(workspace, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   await install(workspace);
-  const args = ['exec', 'nx', 'generate', 'nx-remote-cache:configure', '--interactive=false', ...(mode === 'automatic' ? [] : ['--action=remove'])];
+  const args = ['exec', 'nx', 'generate', 'nx-remote-cache:configure', '--interactive=false'];
   const paths = ['package.json', 'nx.json', 'pnpm-lock.yaml'];
   const before = await Promise.all(paths.map((path) => readFile(join(workspace, path), 'utf8')));
   await command(workspace, [...args, '--dry-run']);
   assert.deepEqual(await Promise.all(paths.map((path) => readFile(join(workspace, path), 'utf8'))), before, 'configure dry run changed workspace files');
   if (mode === 'interactive') {
-    await assert.rejects(command(workspace, ['exec', 'nx', 'generate', 'nx-remote-cache:configure', '--interactive=false']), (cause) => {
-      assert.match(`${cause.stdout}${cause.stderr}`, /--action=remove.*--action=configure/u);
-      return true;
-    });
-    assert.deepEqual(await Promise.all(paths.map((path) => readFile(join(workspace, path), 'utf8'))), before, 'missing action changed workspace files');
+    await command(workspace, args);
+    assert.deepEqual(
+      await Promise.all(paths.map((path) => readFile(join(workspace, path), 'utf8'))),
+      before,
+      'non-interactive configure changed workspace files',
+    );
     const kept = await interactiveCommand(workspace, 'configure', { add: true });
     assert.match(kept.stdout, /Keeping nx-remote-cache with useLegacyCache: true/u);
     assert.equal((await json(workspace, 'nx.json')).useLegacyCache, true);
     assert.equal((await json(workspace, 'nx.json')).tasksRunnerOptions.default.runner, 'nx-remote-cache');
     assert.ok((await json(workspace, 'package.json')).devDependencies['nx-remote-cache']);
-    await assert.rejects(interactiveCommand(workspace, 'none'), (cause) => {
-      assert.match(`${cause.stdout}${cause.stderr}`, /--action=remove.*--action=configure/u);
-      return true;
-    });
+    await interactiveCommand(workspace, 'none');
     assert.equal((await json(workspace, 'nx.json')).useLegacyCache, true);
     await interactiveCommand(workspace, 'remove');
   } else {

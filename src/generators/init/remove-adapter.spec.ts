@@ -17,14 +17,14 @@ describe('configure cleanup', () => {
   beforeEach(() => {
     root = mkdtempSync(join(tmpdir(), 'nx-remote-cache-migrate-'));
     mkdirSync(join(root, 'node_modules/nx'), { recursive: true });
-    setVersion('20.8.4');
+    setVersion('21.0.0');
     tree = new FsTree(root, false);
     tree.write(
       'package.json',
       JSON.stringify({
         name: 'workspace',
         devDependencies: {
-          nx: '20.8.4',
+          nx: '21.0.0',
           'nx-remote-cache': '0.1.0',
           other: '1.0.0',
         },
@@ -57,9 +57,9 @@ describe('configure cleanup', () => {
 
   afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-  it.each(['20.8.0', '20.8.4', '21.0.0', '21.6.4'])('migrates Nx %s while preserving targets, scheduling, and credentials', async (version) => {
+  it.each(['21.0.0', '21.6.4'])('migrates Nx %s while preserving targets, scheduling, and credentials', async (version) => {
     setVersion(version);
-    const callback = await initGenerator(tree, { action: 'remove' });
+    const callback = await initGenerator(tree);
     expect(typeof callback).toBe('function');
     expect(readJson(tree, 'nx.json')).toEqual({
       parallel: 4,
@@ -73,7 +73,7 @@ describe('configure cleanup', () => {
     });
     expect(readJson(tree, 'package.json')).toEqual({
       name: 'workspace',
-      devDependencies: { nx: '20.8.4', other: '1.0.0' },
+      devDependencies: { nx: '21.0.0', other: '1.0.0' },
     });
     expect(tree.read('.env', 'utf8')).toBe('NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN=private-token\n');
     expect(tree.read('.env.example', 'utf8')).toBe('NX_SELF_HOSTED_REMOTE_CACHE_SERVER=\n');
@@ -92,17 +92,17 @@ describe('configure cleanup', () => {
       'package.json',
       JSON.stringify({
         dependencies: { '@ciqol/nx-remote-cache': '0.0.1', runtime: '1.0.0' },
-        devDependencies: { 'nx-remote-cache': '0.1.0', nx: '20.8.4' },
+        devDependencies: { 'nx-remote-cache': '0.1.0', nx: '21.0.0' },
         optionalDependencies: { 'nx-remote-cache': '0.1.0' },
         peerDependencies: { '@ciqol/nx-remote-cache': '0.0.1' },
       }),
     );
-    await initGenerator(tree, { action: 'remove', skipInstall: true });
+    await initGenerator(tree, { skipInstall: true });
     expect(readJson(tree, 'nx.json').parallel).toBe(8);
     expect(readJson(tree, 'nx.json').cacheDirectory).toBe('custom-cache');
     expect(readJson(tree, 'package.json')).toEqual({
       dependencies: { runtime: '1.0.0' },
-      devDependencies: { nx: '20.8.4' },
+      devDependencies: { nx: '21.0.0' },
       optionalDependencies: {},
       peerDependencies: {},
     });
@@ -125,7 +125,7 @@ describe('configure cleanup', () => {
         },
       }),
     );
-    await initGenerator(tree, { action: 'remove', skipInstall: true });
+    await initGenerator(tree, { skipInstall: true });
     expect(readJson(tree, 'nx.json')).toEqual({
       tasksRunnerOptions: {
         default: {
@@ -135,13 +135,6 @@ describe('configure cleanup', () => {
       },
       targetDefaults: { lint: { cache: true } },
     });
-  });
-
-  it.each(['19.8.14', '20.7.2'])('rejects premature migration on Nx %s without changing any files', async (version) => {
-    setVersion(version);
-    const before = tree.listChanges();
-    await expect(initGenerator(tree, { action: 'remove' })).rejects.toThrow(/20.8 or newer/u);
-    expect(tree.listChanges()).toEqual(before);
   });
 
   it.each([
@@ -180,15 +173,15 @@ describe('configure cleanup', () => {
   ])('rejects configuration requiring manual review before any writes', async (nxJson) => {
     tree.write('nx.json', JSON.stringify(nxJson));
     const before = tree.listChanges();
-    await expect(initGenerator(tree, { action: 'remove' })).rejects.toThrow();
+    await expect(initGenerator(tree)).rejects.toThrow();
     expect(tree.listChanges()).toEqual(before);
   });
 
   it('is idempotent and tolerates runner configuration already removed by Nx', async () => {
     tree.write('nx.json', JSON.stringify({ targetDefaults: { build: { cache: true } } }));
-    await initGenerator(tree, { action: 'remove', skipInstall: true });
+    await initGenerator(tree, { skipInstall: true });
     const before = tree.listChanges();
-    expect(await initGenerator(tree, { action: 'remove' })).toBeUndefined();
+    expect(await initGenerator(tree)).toBeUndefined();
     expect(tree.listChanges()).toEqual(before);
   });
 

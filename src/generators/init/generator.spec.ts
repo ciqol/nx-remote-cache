@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { readJson } from 'nx/src/devkit-exports';
 import type { NxJsonConfiguration } from 'nx/src/devkit-exports';
 import { FsTree } from 'nx/src/generators/tree';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initGenerator } from './generator';
 
 describe('initGenerator', () => {
@@ -29,11 +29,16 @@ describe('initGenerator', () => {
     );
   });
 
-  afterEach(() => rmSync(root, { recursive: true, force: true }));
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  });
 
   it.each(['20.7.2', '20.8.0', '20.8.4'])('configures Nx %s and writes only empty environment settings', async (version) => {
     setVersion(version);
-    await initGenerator(tree, { action: 'configure' });
+    vi.stubEnv('NX_INTERACTIVE', 'false');
+    await initGenerator(tree);
+    expect(readJson(tree, 'package.json').devDependencies['nx-remote-cache']).toBe('0.1.0');
     expect(readJson(tree, 'nx.json')).toEqual({
       useLegacyCache: true,
       tasksRunnerOptions: {
@@ -145,9 +150,9 @@ describe('initGenerator', () => {
     expect(configured.tasksRunnerOptions?.default.options.parallel).toBe(2);
   });
 
-  it.each(['14.8.0', '21.0.0-beta.8', '21.0.0'])('leaves unsupported Nx %s untouched', async (version) => {
-    setVersion(version);
-    await expect(initGenerator(tree, { action: 'configure' })).rejects.toThrow(/unsupported|removed custom task runners/u);
+  it('leaves unsupported Nx 14 untouched', async () => {
+    setVersion('14.8.0');
+    await expect(initGenerator(tree)).rejects.toThrow(/unsupported/u);
     expect(tree.read('nx.json', 'utf8')).toBe('{}');
     expect(tree.exists('.env.example')).toBe(false);
   });
@@ -164,17 +169,5 @@ describe('initGenerator', () => {
     await expect(initGenerator(tree)).rejects.toThrow(/database cache/u);
     expect(tree.read('nx.json', 'utf8')).toBe('{"enableDbCache":true}');
     expect(tree.exists('.env.example')).toBe(false);
-  });
-  it.each(['20.8.0', '20.8.4'])('requires an explicit choice on non-interactive Nx %s', async (version) => {
-    setVersion(version);
-    const before = tree.listChanges();
-    await expect(initGenerator(tree)).rejects.toThrow(/--action=remove.*--action=configure/u);
-    expect(tree.listChanges()).toEqual(before);
-  });
-
-  it('keeps native removal unavailable before Nx 20.8', async () => {
-    const before = tree.listChanges();
-    await expect(initGenerator(tree, { action: 'remove' })).rejects.toThrow(/Upgrade to Nx 20.8/u);
-    expect(tree.listChanges()).toEqual(before);
   });
 });
