@@ -13,7 +13,6 @@ import type { WorkspaceNxJson } from '../../types';
 import { removeAdapter } from './remove-adapter';
 
 export type InitGeneratorOptions = {
-  readonly action?: 'configure' | 'remove';
   readonly envFile?: boolean;
   readonly keepExistingVersions?: boolean;
   readonly replaceRunner?: boolean;
@@ -38,28 +37,20 @@ export async function initGenerator(tree: Tree, options: InitGeneratorOptions = 
   }
 
   const { version } = nxPackage;
-  debug('configure Nx=%s action=%s', version, options.action || 'automatic');
+  debug('configure Nx=%s', version);
   if (gte(version, '21.0.0-0')) {
-    if (options.action === 'configure') {
-      throw new ConfigurationError(
-        `Nx '${version}' removed custom task runners and the legacy cache. Rerun configure without --action=configure to remove nx-remote-cache and use native HTTP caching.`,
-      );
-    }
     debug('removing the adapter for native caching');
 
     return removeAdapter(tree, { version, skipInstall: options.skipInstall });
   }
   if (gte(version, '20.8.0')) {
-    const action = options.action || (await chooseAction(version));
-    if (action === 'remove') {
+    if ((await chooseAction(version)) === 'remove') {
       debug('removing the adapter for native caching');
       return removeAdapter(tree, { version, skipInstall: options.skipInstall });
     }
     logger.info(
-      `Nx '${version}' has native HTTP caching. Keeping nx-remote-cache with useLegacyCache: true as requested. Custom task runners and the legacy cache are removed in Nx 21.`,
+      `Nx '${version}' has native HTTP caching. Keeping nx-remote-cache with useLegacyCache: true. Custom task runners and the legacy cache are removed in Nx 21.`,
     );
-  } else if (options.action === 'remove') {
-    throw new ConfigurationError(`Nx '${version}' does not include native HTTP caching. Upgrade to Nx 20.8 or newer before choosing --action=remove.`);
   }
   const nxJson = readJson<WorkspaceNxJson>(tree, 'nx.json');
   if (nxJson.extends) {
@@ -112,9 +103,7 @@ export async function initGenerator(tree: Tree, options: InitGeneratorOptions = 
 const chooseAction = async (version: string): Promise<'configure' | 'remove'> => {
   const interactive = env.NX_INTERACTIVE !== 'false' && !isCI() && stdin.isTTY && stdout.isTTY;
   if (!interactive) {
-    throw new ConfigurationError(
-      `Nx '${version}' includes native HTTP caching. Choose --action=remove to remove nx-remote-cache and use native caching, or --action=configure to keep the adapter with useLegacyCache: true.`,
-    );
+    return 'configure';
   }
   const answer = await combineOptionsForGenerator(
     {},

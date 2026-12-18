@@ -83,13 +83,12 @@ const createWorkspace = async (name) => {
     ),
   ]);
   await command(workspace, ['install', '--ignore-workspace', '--no-frozen-lockfile', '--ignore-scripts']);
-  const usesNativeCapableNx = Number(setupVersion.split('.')[0]) === 20 && Number(setupVersion.split('.')[1]) >= 8;
   const before = await readFile(join(workspace, 'nx.json'), 'utf8');
   const generator = name === 'second' ? 'configure' : 'init';
-  const args = ['exec', 'nx', 'generate', `nx-remote-cache:${generator}`, '--interactive=false', ...(usesNativeCapableNx ? ['--action=configure'] : [])];
+  const args = ['exec', 'nx', 'generate', `nx-remote-cache:${generator}`, '--interactive=false'];
   await command(workspace, [...args, '--dry-run']);
   assert.equal(await readFile(join(workspace, 'nx.json'), 'utf8'), before, 'dry run changed nx.json');
-  if (name === 'first' && Number(setupVersion.split('.')[0]) >= 18 && !usesNativeCapableNx) {
+  if (name === 'first' && Number(setupVersion.split('.')[0]) >= 18) {
     await command(workspace, ['exec', 'nx', 'add', `nx-remote-cache@file:${packageTarball}`, '--interactive=false']);
   } else {
     await command(workspace, args);
