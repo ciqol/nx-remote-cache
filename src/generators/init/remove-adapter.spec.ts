@@ -199,13 +199,16 @@ describe('configure cleanup', () => {
     expect(tree.listChanges()).toEqual(before);
   });
 
-  it.each(['21.0.0-beta.8', '21.0.0', '21.6.4', '23.3.0'])('automatically cleans up on Nx %s when the adapter is no longer supported', async (version) => {
-    setVersion(version);
-    const callback = await initGenerator(tree);
-    expect(typeof callback).toBe('function');
-    expect(readJson(tree, 'nx.json')).not.toHaveProperty('tasksRunnerOptions');
-    expect(readJson(tree, 'package.json').devDependencies).not.toHaveProperty('nx-remote-cache');
-  });
+  it.each(['21.0.0-beta.8', '21.0.0', '21.6.4', '23.3.0', '24.1.1'])(
+    'automatically cleans up on Nx %s when the adapter is no longer supported',
+    async (version) => {
+      setVersion(version);
+      const callback = await initGenerator(tree);
+      expect(typeof callback).toBe('function');
+      expect(readJson(tree, 'nx.json')).not.toHaveProperty('tasksRunnerOptions');
+      expect(readJson(tree, 'package.json').devDependencies).not.toHaveProperty('nx-remote-cache');
+    },
+  );
   it.each([
     { nxCloudId: 'existing-cloud' },
     {
