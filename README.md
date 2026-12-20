@@ -23,7 +23,7 @@ Run your usual Nx commands. By default the adapter caches `build`, `test` and `l
 
 ## Upgrading Nx
 
-On Nx 20.8–20.x, choose native caching when prompted, or keep the adapter with `useLegacyCache: true`. Nx 21 removes legacy runners.
+On Nx 20.8–20.x, choose native caching when prompted, or keep the adapter with `useLegacyCache: true`. In CI and other non-interactive runs, `configure` keeps the adapter until Nx 21.
 
 To preserve your cache settings during an upgrade to Nx 21, run the following **after installing Nx 21 and before running `nx migrate --run-migrations`**:
 

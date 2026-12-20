@@ -21,7 +21,7 @@ The installed Nx version's [Node support table](https://nx.dev/docs/technologies
 
 Linux is the mandatory compatibility platform. Windows archive paths are treated defensively, but Windows execution is not claimed until the real-workspace matrix is run there.
 
-Each real-workspace test runs the packaged `init` generator and its `configure` alias through the real Nx CLI, checks dry-run and repeat-run behavior, exercises non-interactive `nx add` on Nx 18–20.7, then verifies a miss, local execution, upload, clean-workspace hit, output restoration, terminal replay, no execution on the hit, and zero HTTP requests when remote caching was skipped.
+Each real-workspace test runs the packaged `init` generator and its `configure` alias through the real Nx CLI, checks dry-run and repeat-run behavior, exercises non-interactive `nx add` on Nx 18–20.x, then verifies a miss, local execution, upload, clean-workspace hit, output restoration, terminal replay, no execution on the hit, and zero HTTP requests when remote caching was skipped.
 
 The upgrade regression configures the adapter using Nx 20.7.2, upgrades only the Nx dependency to 20.8.4, and repeats the cache checks with byte-for-byte unchanged `nx.json` and no generator rerun. This lets existing users keep the adapter on Nx 20.8 and migrate to native caching separately. Nx 21 removes the required APIs; run configure to remove the adapter when switching to native caching.
 
@@ -35,9 +35,9 @@ Routine CI covers one representative of every supported major. Full CI adds tran
 
 The runner remains limited to Nx 15–20. The package peer range is `nx >=15` because the same `configure` generator also removes the adapter on newer Nx versions. The root package contains only the standard `init` generator, its `configure` alias, and the task runner; it does not register an `nx-migrations` collection.
 
-The setup generator configures Nx 15–20.7 automatically. On Nx 20.8–20.x, it offers a choice between the adapter (with `useLegacyCache: true`) and native HTTP caching (with dependency/configuration removal). Non-interactive calls require `--action=configure` or `--action=remove`. The real terminal test exercises both choices, interactive `nx add`, and `--interactive=false` while attached to a terminal.
+The setup generator configures Nx 15–20.7 automatically. On Nx 20.8–20.x, it offers a choice between the adapter (with `useLegacyCache: true`) and native HTTP caching (with dependency/configuration removal). Non-interactive calls keep the adapter. The real terminal test exercises both choices, interactive `nx add`, and `--interactive=false` while attached to a terminal.
 
-Cleanup is exercised on Nx 20.8.0, 20.8.4, 21.0.0, 21.6.11, 22.7.12, 23.3.2 and 24.1.1. On Nx 21+, omitting the action removes the adapter; explicitly requesting configuration fails before edits. Tests verify dry runs, uninstall and lockfile updates, preservation of cacheable targets and environment files, and native HTTP upload/output restoration after removal. Existing workspace migration plans are left unchanged.
+Cleanup is exercised on Nx 20.8.0, 20.8.4, 21.0.0, 21.6.11, 22.7.12, 23.3.2 and 24.1.1. On Nx 21+, running `configure` removes the adapter automatically. Tests verify dry runs, uninstall and lockfile updates, preservation of cacheable targets and environment files, and native HTTP upload/output restoration after removal. Existing workspace migration plans are left unchanged.
 
 ## Matrix size and runner
 
