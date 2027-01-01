@@ -22,7 +22,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
     "globals": "17.15.1",
-    "nx": "24.1.1",
+    "nx": "24.2.1",
     "prettier": "^3.5.3",
     "semantic-release": "26.0.3",
     "typescript": "^6.0.3",
